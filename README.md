@@ -48,6 +48,7 @@
 - [readme](/genai/README.md)
 - [00. 전체 구조 조감도](/genai/overview.md)
 - [01. 토큰화와 시스템 프롬프트](/genai/prompt_and_tokenization.md)
+- [02. 임베딩과 의미 기반 검색](/genai/embeddings_and_search.md)
 
 # git
 - [about git, github](/git/about.md)
