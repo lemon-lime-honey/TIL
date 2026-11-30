@@ -44,6 +44,10 @@
 - [section 02: Docker 이미지 & 컨테이너: 코어 빌딩 블록](/docker/02.md)
 - [section 03: 데이터 관리 및 볼륨으로 작업하기](/docker/03.md)
 
+# genai
+- [readme](/genai/README.md)
+- [00. 전체 구조 조감도](/genai/overview.md)
+
 # git
 - [about git, github](/git/about.md)
 - [branch](/git/branch.md)
