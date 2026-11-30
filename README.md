@@ -50,6 +50,7 @@
 - [01. 토큰화와 시스템 프롬프트](/genai/prompt_and_tokenization.md)
 - [02. 임베딩과 의미 기반 검색](/genai/embeddings_and_search.md)
 - [03. RAG와 벡터 데이터베이스](/genai/rag_and_vector_db.md)
+- [04. 소형 언어 모델(SLM)과 로컬 추론](/genai/slm.md)
 
 # git
 - [about git, github](/git/about.md)
