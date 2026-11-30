@@ -10,7 +10,7 @@
 
 - LLM의 핵심 아키텍처와 학습 원리를 유지하면서 **파라미터 수와 연산량을 대폭 줄인 경량 언어 모델**(보통 1B ~ 14B 파라미터 규모)이다.
 - 지식 증류(Distillation), 고품질 정제 데이터 학습, 효율적 어텐션 구조(Sliding Window Attention, GQA 등)를 통해 작은 크기에도 실용적인 텍스트 생성·요약·번역·질의응답 성능을 확보한다.
-- 대표 모델 계열: Microsoft **Phi-3.5 / Phi-4-mini**, Alibaba **Qwen**, Google **Gemma**, Meta **Llama (3B/8B)**, Mistral **7B** 등.
+- 대표 모델 계열: Microsoft **Phi-3.5 / Phi-4-mini**, Google **Gemma**, Meta **Llama (3B/8B)**, Mistral **7B / NeMo** 등.
 
 ### LLM vs SLM 비교
 
@@ -99,26 +99,28 @@ while not generator.is_done():
     print(stream.decode(generator.get_next_tokens()[0]), end="", flush=True)
 ```
 
-### ③ Ollama (로컬 API 서버 — 앱 연동에 가장 단순)
+### ③ 로컬 API 서버 (`LM Studio` / `Ollama` — 앱 연동에 가장 단순)
 모델 포맷·양자화·Chat Template·KV 캐시 관리를 런타임에 위임하고, 표준 OpenAI 호환 API로 호출한다.
 
 ```bash
-# 1. 터미널에서 모델 다운로드 및 로컬 서버 실행
-ollama pull qwen2.5:7b
+# (Ollama 예시) 터미널에서 모델 다운로드 및 로컬 서버 실행
+ollama pull gemma3:4b
+# (LM Studio 사용 시 앱에서 모델 로드 후 Local Server 시작 -> 기본 포트 1234)
 ```
 
 ```python
 from openai import OpenAI
 
-client = OpenAI(api_key="ollama", base_url="http://localhost:11434/v1")
+# LM Studio: base_url="http://localhost:1234/v1" / Ollama: "http://localhost:11434/v1"
+client = OpenAI(api_key="local", base_url="http://localhost:11434/v1")
 
 res = client.chat.completions.create(
-    model="qwen2.5:7b",
+    model="gemma3:4b",
     messages=[
         {"role": "system", "content": "간결하게 한국어로 답하라."},
         {"role": "user", "content": "SLM의 장점을 2줄로 요약해줘."},
     ],
-    extra_body={"options": {"num_ctx": 8192}},  # 긴 RAG 컨텍스트 시 기본 컨텍스트 확장
+    extra_body={"options": {"num_ctx": 8192}},  # Ollama 전용 (LM Studio는 앱 로드 설정에서 지정)
 )
 print(res.choices[0].message.content)
 ```

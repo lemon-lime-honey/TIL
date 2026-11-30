@@ -35,7 +35,7 @@
    - 모델을 교체하면 기존 인덱스의 벡터도 **전부 재임베딩(Re-indexing)** 해야 한다.
 2. **언어 지원 확인 (한국어 문서 주의)**
    - 영어 중심 임베딩 모델(예: `all-MiniLM-L6-v2`)은 한국어 의미 검색 품질이 크게 떨어진다.
-   - 한국어 문서를 다룰 때는 다국어 모델(`BAAI/bge-m3`, `intfloat/multilingual-e5-small`, `snowflake-arctic-embed2`, OpenAI `text-embedding-3-small`, Gemini `gemini-embedding-001` 등)을 선택해야 한다.
+   - 한국어 문서를 다룰 때는 다국어 모델(`intfloat/multilingual-e5-small`, `snowflake-arctic-embed2`, `embeddinggemma`, OpenAI `text-embedding-3-small`, Gemini `gemini-embedding-001` 등)을 선택해야 한다.
 
 ---
 
@@ -122,9 +122,9 @@ from openai import OpenAI
 
 client = OpenAI(api_key="ollama", base_url="http://localhost:11434/v1")
 
-# 사전 준비: ollama pull bge-m3
+# 사전 준비: ollama pull snowflake-arctic-embed2 (또는 LM Studio에서 로드)
 query_vec = client.embeddings.create(
-    model="bge-m3",
+    model="snowflake-arctic-embed2",
     input="벡터 방향을 비교하는 공식이 뭐야?",
 ).data[0].embedding
 ```

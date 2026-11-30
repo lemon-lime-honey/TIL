@@ -64,7 +64,7 @@ flowchart LR
 ```
 
 - **1단계 (Retriever)**: 빠르지만 대략적인 필터링 → 재현율(Recall)을 높이기 위해 후보를 넉넉하게(예: 15~20개) 뽑는다.
-- **2단계 (Reranker)**: Cross-Encoder 모델(예: `BAAI/bge-reranker-v2-m3`, Cohere Rerank, Azure AI Search Semantic Reranker)에 `(질문, 후보 청크)`를 **한꺼번에** 입력해 정밀한 관련도 점수를 매겨 상위 3~5개만 남긴다.
+- **2단계 (Reranker)**: Cross-Encoder 모델(예: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, Cohere Rerank, Azure AI Search Semantic Reranker)에 `(질문, 후보 청크)`를 **한꺼번에** 입력해 정밀한 관련도 점수를 매겨 상위 3~5개만 남긴다.
 
 ---
 
@@ -117,7 +117,7 @@ chroma = chromadb.PersistentClient(path="./chroma_db")
 collection = chroma.get_or_create_collection(name="my_notes", metadata={"hnsw:space": "cosine"})
 
 def embed(text: str) -> list[float]:
-    return llm.embeddings.create(model="bge-m3", input=text).data[0].embedding
+    return llm.embeddings.create(model="snowflake-arctic-embed2", input=text).data[0].embedding
 
 # 2. 인덱싱 (메타데이터와 함께 저장)
 chunks = [
@@ -140,7 +140,7 @@ def ask(question: str, top_k: int = 4) -> str:
         sources.append(f'<source id="{idx}" file="{meta["doc"]}" section="{meta["section"]}">\n{doc_text}\n</source>')
 
     res = llm.chat.completions.create(
-        model="qwen2.5:7b",
+        model="gemma3:4b",
         temperature=0.0,
         messages=[
             {
