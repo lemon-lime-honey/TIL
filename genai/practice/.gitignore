@@ -1,0 +1,4 @@
+.rag_index.json
+.venv/
+__pycache__/
+*.pyc

@@ -134,7 +134,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="qwen2.5:7b",  # 로컬에 설치된 SLM
+    model="gemma3:4b",  # 로컬에 설치된 SLM (LM Studio 사용 시 base_url="http://localhost:1234/v1")
     messages=[
         {"role": "system", "content": "제공된 문서만 근거로 간결하게 답하라."},
         {"role": "user", "content": "토큰화가 무엇인가요?"},

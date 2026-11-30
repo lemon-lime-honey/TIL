@@ -10,3 +10,4 @@
 - [03. RAG와 벡터 데이터베이스 (Lesson 15)](./rag_and_vector_db.md)
 - [04. 소형 언어 모델(SLM)과 로컬 추론 (Lesson 19)](./slm.md)
 - [05. AI 애플리케이션을 위한 UX 설계 (Lesson 12)](./ai_ux.md)
+- [실습 코드 모음](./practice/README.md)

@@ -87,9 +87,9 @@ flowchart LR
 | 파이프라인 단계 | Azure / 상용 기준 | 오픈소스 / 로컬 대안 | 무료 API 활용 대안 |
 | :--- | :--- | :--- | :--- |
 | **문서 파싱 & 청킹** | Azure Document Intelligence / Python 스크립트 | `pypdf`, `markdown-it`, LangChain TextSplitter, 순수 문자열 분할 | 로컬 스크립트 동일 |
-| **임베딩 모델** | Azure OpenAI `text-embedding-3-small` | `sentence-transformers` (BGE, E5, MiniLM), Ollama (`nomic-embed-text`) | Gemini Embedding API (`text-embedding-004` / `gemini-embedding-001`) |
+| **임베딩 모델** | Azure OpenAI `text-embedding-3-small` | `sentence-transformers` (E5, Arctic Embed, MiniLM), LM Studio / Ollama (`snowflake-arctic-embed2`, `nomic-embed-text`) | Gemini Embedding API (`text-embedding-004` / `gemini-embedding-001`) |
 | **벡터 저장소** | Azure AI Search, Azure Cosmos DB | ChromaDB, FAISS, Qdrant, `sqlite-vec`, 인메모리 NumPy/JS 배열 | 로컬 벡터 DB 동일 |
-| **생성 모델 (LLM/SLM)** | Azure OpenAI (`gpt-5-mini`) | Ollama / `llama.cpp` / ONNX Runtime (Phi, Llama, Qwen, Gemma) | Google Gemini API 무료 티어 |
+| **생성 모델 (LLM/SLM)** | Azure OpenAI (`gpt-5-mini`) | LM Studio / Ollama / `llama.cpp` / ONNX Runtime (Gemma, Phi, Llama, Mistral) | Google Gemini API 무료 티어 |
 
 ---
 
