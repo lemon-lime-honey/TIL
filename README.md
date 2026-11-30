@@ -51,6 +51,7 @@
 - [02. 임베딩과 의미 기반 검색](/genai/embeddings_and_search.md)
 - [03. RAG와 벡터 데이터베이스](/genai/rag_and_vector_db.md)
 - [04. 소형 언어 모델(SLM)과 로컬 추론](/genai/slm.md)
+- [05. AI 애플리케이션을 위한 UX 설계](/genai/ai_ux.md)
 
 # git
 - [about git, github](/git/about.md)
