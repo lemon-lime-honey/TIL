@@ -1,12 +1,17 @@
 """
-초경량 로컬 RAG 실습 스크립트 (Ollama + Python 표준 라이브러리 + openai SDK)
+01. 미니 로컬 RAG (No Vector DB — 순수 Python 원리 구현)
 
-- 외부 벡터 DB 없이 순수 Python L2 정규화 + 내적(코사인 유사도)으로 동작한다.
+- 외부 벡터 DB 없이 순수 Python L2 정규화 + 내적(코사인 유사도)으로 RAG 기본 원리를 검증한다.
+- OpenAI 호환 로컬 서버(LM Studio 기본값 `:1234/v1`, Ollama `:11434/v1` 모두 지원)를 사용한다.
 - 마크다운 헤더 구조 기반 청킹 + Breadcrumb 주입 + Small-to-Big Window Expansion을 지원한다.
-- 실행 전 준비:
-    ollama pull bge-m3
-    ollama pull qwen2.5:7b
-    pip install openai
+
+실행 전 준비 (예: Arch Linux / WSL2 + LM Studio):
+    1. LM Studio에서 생성 모델(예: Gemma 3 / Phi-4-mini / Llama 3.2)과
+       다국어 임베딩 모델(예: Snowflake Arctic Embed v2 / Multilingual-E5)을 로드하고
+       Local Server 시작 (기본 포트 1234)
+    2. python -m venv .venv && source .venv/bin/activate && pip install openai
+    3. python local_rag.py --list-models   # LM Studio에 로드된 정확한 모델 ID 확인
+    4. python local_rag.py --model <LLM_ID> --embed-model <EMBED_ID> --debug
 """
 
 from __future__ import annotations
@@ -15,6 +20,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import sys
 from dataclasses import asdict, dataclass
@@ -109,7 +115,6 @@ def chunk_markdown(
                 tail = current[-overlap_chars:].strip() if overlap_chars > 0 else ""
                 current = f"{tail}\n\n{para}".strip() if tail else para
             else:
-                # 단일 문단이 max_chars보다 길면 문장/길이 단위로 안전 분할
                 step = max(1, max_chars - overlap_chars)
                 for start in range(0, len(para), step):
                     piece = para[start : start + max_chars].strip()
@@ -142,7 +147,7 @@ def chunk_markdown(
 
 
 # ---------------------------------------------------------------------------
-# 3. 순수 Python 벡터 연산 (Step 2)
+# 3. 순수 Python 벡터 연산 & 모델별 임베딩 전처리 (Step 2)
 # ---------------------------------------------------------------------------
 
 def l2_normalize(vec: list[float]) -> list[float]:
@@ -155,6 +160,20 @@ def l2_normalize(vec: list[float]) -> list[float]:
 def dot_product(a: list[float], b: list[float]) -> float:
     """L2 정규화된 벡터끼리의 내적은 코사인 유사도와 동일하다."""
     return sum(x * y for x, y in zip(a, b))
+
+
+def format_for_embedding(text: str, embed_model: str, is_query: bool) -> str:
+    """
+    일부 임베딩 모델의 권장 접두사 규칙을 자동 반영한다.
+    - E5 계열 (multilingual-e5 등): 문서 'passage: ', 질문 'query: '
+    - Snowflake Arctic Embed v2: 질문에 'Represent this sentence for searching relevant passages: '
+    """
+    lower = embed_model.lower()
+    if "e5" in lower:
+        return f"query: {text}" if is_query else f"passage: {text}"
+    if "arctic-embed" in lower and is_query:
+        return f"Represent this sentence for searching relevant passages: {text}"
+    return text
 
 
 # ---------------------------------------------------------------------------
@@ -214,8 +233,8 @@ def build_or_load_index(
 
     print(f"[Index] {len(files)}개 파일 -> {len(all_chunks)}개 청크 임베딩 생성 중 ({embed_model})...")
     for idx, chunk in enumerate(all_chunks, start=1):
-        # Breadcrumb을 앞에 붙여 임베딩하면 개별 청크의 주제/문맥 손실을 줄일 수 있음
-        embed_input = f"[{chunk.doc_name} > {chunk.heading_path}]\n{chunk.text}"
+        raw_input = f"[{chunk.doc_name} > {chunk.heading_path}]\n{chunk.text}"
+        embed_input = format_for_embedding(raw_input, embed_model, is_query=False)
         res = client.embeddings.create(model=embed_model, input=embed_input)
         chunk.vector = l2_normalize(res.data[0].embedding)
         if idx % 10 == 0 or idx == len(all_chunks):
@@ -259,7 +278,6 @@ def retrieve_and_expand(
     for c in chunks:
         by_doc.setdefault(c.doc_name, {})[c.order_index] = c
 
-    # 문서별 확장 구간 수집 및 겹침 병합
     ranges_by_doc: dict[str, list[tuple[int, int, float, int]]] = {}
     for score, hit in top_hits:
         doc_map = by_doc[hit.doc_name]
@@ -295,7 +313,6 @@ def retrieve_and_expand(
                 }
             )
 
-    # 가장 높은 유사도 블록부터 토큰 예산 내에서 채우기
     merged_blocks.sort(key=lambda b: b["score"], reverse=True)
     selected: list[dict] = []
     used_tokens = 0
@@ -310,7 +327,7 @@ def retrieve_and_expand(
 
 
 # ---------------------------------------------------------------------------
-# 6. Grounding 프롬프트 조립 & Ollama 스트리밍 응답 (Step 1 & 4)
+# 6. Grounding 프롬프트 조립 & OpenAI 호환 스트리밍 응답 (Step 1 & 4)
 # ---------------------------------------------------------------------------
 
 SYSTEM_PROMPT = """당신은 사용자가 제공한 문서(<sources>)만을 근거로 질문에 답하는 리서치 어시스턴트다.
@@ -334,7 +351,6 @@ def build_messages(question: str, sources: list[dict]) -> list[dict]:
         )
     sources_block = "<sources>\n" + "\n\n".join(source_xml_parts) + "\n</sources>"
 
-    # Double Down 원칙: 긴 컨텍스트 뒤에 핵심 규칙을 질문과 함께 한 번 더 상기
     user_content = (
         f"{sources_block}\n\n"
         f"질문: {question}\n"
@@ -350,15 +366,20 @@ def ask_streaming(
     client,
     model: str,
     messages: list[dict],
+    base_url: str,
     num_ctx: int = 8192,
 ) -> str:
-    stream = client.chat.completions.create(
-        model=model,
-        messages=messages,
-        temperature=0.0,
-        stream=True,
-        extra_body={"options": {"num_ctx": num_ctx}},
-    )
+    kwargs: dict = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.0,
+        "stream": True,
+    }
+    # Ollama(:11434)는 요청 옵션으로 num_ctx 지정 가능; LM Studio(:1234)는 앱 로드 설정을 사용
+    if "11434" in base_url:
+        kwargs["extra_body"] = {"options": {"num_ctx": num_ctx}}
+
+    stream = client.chat.completions.create(**kwargs)
     full_reply: list[str] = []
     for event in stream:
         delta = event.choices[0].delta.content if event.choices else None
@@ -375,20 +396,47 @@ def ask_streaming(
 
 def parse_args() -> argparse.Namespace:
     default_docs = Path(__file__).resolve().parent / "sample_docs"
-    parser = argparse.ArgumentParser(description="초경량 로컬 RAG 실습 (Ollama + 순수 Python)")
+    default_base_url = os.getenv("LOCAL_LLM_BASE_URL", "http://localhost:1234/v1")
+
+    parser = argparse.ArgumentParser(
+        description="01. 미니 로컬 RAG (No Vector DB — LM Studio / Ollama 호환)"
+    )
     parser.add_argument("--docs", type=Path, default=default_docs, help="문서 폴더 경로 (.md, .txt)")
     parser.add_argument("--index", type=Path, default=Path(".rag_index.json"), help="인덱스 캐시 파일")
-    parser.add_argument("--base-url", default="http://localhost:11434/v1", help="Ollama OpenAI 호환 URL")
-    parser.add_argument("--model", default="qwen2.5:7b", help="생성용 로컬 SLM 모델명")
-    parser.add_argument("--embed-model", default="bge-m3", help="임베딩용 모델명")
+    parser.add_argument(
+        "--base-url",
+        default=default_base_url,
+        help="OpenAI 호환 로컬 서버 URL (기본: LM Studio http://localhost:1234/v1)",
+    )
+    parser.add_argument(
+        "--model",
+        default="google/gemma-3-4b",
+        help="생성용 로컬 SLM 모델 ID (--list-models로 확인)",
+    )
+    parser.add_argument(
+        "--embed-model",
+        default="text-embedding-snowflake-arctic-embed-l-v2.0",
+        help="임베딩용 모델 ID (--list-models로 확인)",
+    )
+    parser.add_argument("--list-models", action="store_true", help="로컬 서버에 로드된 모델 목록 출력 후 종료")
     parser.add_argument("--top-k", type=int, default=3, help="1차 검색 Top-K 개수")
     parser.add_argument("--no-expand", action="store_true", help="앞뒤 청크 확장(Window Expansion) 끄기")
     parser.add_argument("--max-chars", type=int, default=300, help="청크 최대 글자 수")
     parser.add_argument("--overlap", type=int, default=60, help="청크 경계 겹침 글자 수")
-    parser.add_argument("--num-ctx", type=int, default=8192, help="Ollama 컨텍스트 크기(num_ctx)")
+    parser.add_argument("--context-budget", type=int, default=4500, help="프롬프트 컨텍스트 최대 추정 토큰 수")
+    parser.add_argument("--num-ctx", type=int, default=8192, help="Ollama 사용 시 num_ctx 옵션")
     parser.add_argument("--reindex", action="store_true", help="캐시 무시하고 강제 재인덱싱")
     parser.add_argument("--debug", action="store_true", help="검색된 청크와 유사도 점수 출력")
     return parser.parse_args()
+
+
+def print_connection_hint(base_url: str) -> None:
+    print("\n[연결 점검 팁]", file=sys.stderr)
+    print(f"  - 현재 대상 URL: {base_url}", file=sys.stderr)
+    print("  - LM Studio에서 Local Server가 실행 중이고 LLM + 임베딩 모델이 로드되어 있는지 확인하세요.", file=sys.stderr)
+    print("  - WSL2 NAT 환경이라면 LM Studio의 'Serve on Local Network'를 켠 뒤 아래처럼 실행하세요:", file=sys.stderr)
+    print("      WIN_HOST=$(ip route show | awk '/default/ {print $3}')", file=sys.stderr)
+    print("      python local_rag.py --base-url \"http://${WIN_HOST}:1234/v1\" --list-models", file=sys.stderr)
 
 
 def main() -> None:
@@ -397,10 +445,23 @@ def main() -> None:
     try:
         from openai import OpenAI
     except ImportError:
-        print("openai 패키지가 필요합니다. 먼저 설치하세요: pip install openai", file=sys.stderr)
+        print("openai 패키지가 필요합니다. 가상환경에서 설치하세요:", file=sys.stderr)
+        print("  python -m venv .venv && source .venv/bin/activate && pip install openai", file=sys.stderr)
         sys.exit(1)
 
-    client = OpenAI(api_key="ollama", base_url=args.base_url)
+    client = OpenAI(api_key="lm-studio", base_url=args.base_url)
+
+    if args.list_models:
+        try:
+            models = client.models.list()
+            print(f"[Server: {args.base_url}] 사용 가능한 모델 ID:")
+            for m in models.data:
+                print(f"  - {m.id}")
+        except Exception as exc:
+            print(f"[오류] 모델 목록 조회 실패: {exc}", file=sys.stderr)
+            print_connection_hint(args.base_url)
+            sys.exit(1)
+        return
 
     try:
         chunks = build_or_load_index(
@@ -414,14 +475,15 @@ def main() -> None:
         )
     except Exception as exc:
         print(f"\n[오류] 인덱싱 실패: {exc}", file=sys.stderr)
-        print("Ollama가 실행 중인지, 모델이 설치되어 있는지 확인하세요:", file=sys.stderr)
-        print(f"  ollama pull {args.embed_model}", file=sys.stderr)
+        print_connection_hint(args.base_url)
         sys.exit(1)
 
     expand_window = 0 if args.no_expand else 1
     print(
-        f"\n로컬 RAG 준비 완료! (LLM: {args.model}, Embed: {args.embed_model}, "
-        f"Window Expansion: {'OFF' if args.no_expand else 'ON (±1)'})"
+        f"\n미니 로컬 RAG 준비 완료! (Server: {args.base_url})\n"
+        f"  - LLM: {args.model}\n"
+        f"  - Embed: {args.embed_model}\n"
+        f"  - Window Expansion: {'OFF' if args.no_expand else 'ON (±1)'}"
     )
     print("질문을 입력하세요 (종료: exit 또는 Ctrl+C)\n")
 
@@ -437,15 +499,16 @@ def main() -> None:
         if question.lower() in {"exit", "quit", "q"}:
             break
 
+        q_input = format_for_embedding(question, args.embed_model, is_query=True)
         q_vec = l2_normalize(
-            client.embeddings.create(model=args.embed_model, input=question).data[0].embedding
+            client.embeddings.create(model=args.embed_model, input=q_input).data[0].embedding
         )
         sources = retrieve_and_expand(
             query_vec=q_vec,
             chunks=chunks,
             top_k=args.top_k,
             expand_window=expand_window,
-            max_context_tokens=int(args.num_ctx * 0.55),
+            max_context_tokens=args.context_budget,
         )
         messages = build_messages(question, sources)
 
@@ -459,11 +522,17 @@ def main() -> None:
                     f"(chunks {src['chunk_range']}, hit={src['hit_indices']}) | {src['section']}"
                 )
                 print(f"      preview: {preview}...")
-            print(f"  추정 입력 토큰: ~{total_est} / num_ctx={args.num_ctx}")
+            print(f"  추정 입력 토큰: ~{total_est} (컨텍스트 예산: {args.context_budget})")
             print("--------------------------\n")
 
         print("A> ", end="", flush=True)
-        ask_streaming(client, model=args.model, messages=messages, num_ctx=args.num_ctx)
+        ask_streaming(
+            client,
+            model=args.model,
+            messages=messages,
+            base_url=args.base_url,
+            num_ctx=args.num_ctx,
+        )
         print("\n[참고 출처]")
         for idx, src in enumerate(sources, start=1):
             print(f"  [{idx}] {src['doc_name']} > {src['section']} (chunks {src['chunk_range']})")
