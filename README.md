@@ -47,6 +47,7 @@
 # genai
 - [readme](/genai/README.md)
 - [00. 전체 구조 조감도](/genai/overview.md)
+- [01. 토큰화와 시스템 프롬프트](/genai/prompt_and_tokenization.md)
 
 # git
 - [about git, github](/git/about.md)
