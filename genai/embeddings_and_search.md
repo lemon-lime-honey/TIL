@@ -43,11 +43,13 @@
 
 ### 왜 유클리드 거리 대신 코사인 유사도를 주로 쓸까?
 
-$$\text{cosine\_similarity}(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\|\mathbf{a}\| \, \|\mathbf{b}\|}$$
+```math
+\text{cosine\_similarity}(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\lVert\mathbf{a}\rVert \lVert\mathbf{b}\rVert}
+```
 
 - 두 벡터 사이의 **각도(방향)** 만 측정하며 범위는 `-1 ~ 1`이다(1에 가까울수록 의미가 유사).
 - 문서 길이나 벡터 크기(Magnitude)가 달라도 **주제 방향이 같으면 높은 유사도**를 얻을 수 있다.
-- **성능 팁**: 인덱싱 시점에 벡터를 미리 L2 정규화($\|\mathbf{v}\| = 1$)해 저장하면, 검색 시 코사인 유사도 계산이 단순 **내적(Dot Product)** 으로 줄어들어 연산이 빨라진다.
+- **성능 팁**: 인덱싱 시점에 벡터를 미리 L2 정규화($\lVert\mathbf{v}\rVert = 1$)해 저장하면, 검색 시 코사인 유사도 계산이 단순 **내적(Dot Product)** 으로 줄어들어 연산이 빨라진다.
 
 ### 검색 파이프라인 5단계 (`08-building-search-applications` 구조)
 
