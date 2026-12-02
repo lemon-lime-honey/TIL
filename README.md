@@ -1,5 +1,18 @@
 ![header](til_header.png)
 
+# ai
+- [readme](/ai/README.md)
+- [실습 코드 모음](/ai/practice/README.md)
+- fundamentals
+  - [전체 구조 조감도](/ai/fundamentals/overview.md)
+  - [토큰화와 시스템 프롬프트](/ai/fundamentals/prompt_and_tokenization.md)
+  - [임베딩과 의미 기반 검색](/ai/fundamentals/embeddings_and_search.md)
+  - [AI 애플리케이션을 위한 UX 설계](/ai/fundamentals/ai_ux.md)
+- rag
+  - [RAG와 벡터 데이터베이스](/ai/rag/rag_and_vector_db.md)
+- slm-edge
+  - [소형 언어 모델(SLM)과 로컬 추론](/ai/slm-edge/slm.md)
+
 # c
 - [readme](/c/README.md)
 - [string](/c/string.md)
@@ -43,16 +56,6 @@
 - [section 01: 시작하기](/docker/01.md)
 - [section 02: Docker 이미지 & 컨테이너: 코어 빌딩 블록](/docker/02.md)
 - [section 03: 데이터 관리 및 볼륨으로 작업하기](/docker/03.md)
-
-# genai
-- [readme](/genai/README.md)
-- [00. 전체 구조 조감도](/genai/overview.md)
-- [01. 토큰화와 시스템 프롬프트](/genai/prompt_and_tokenization.md)
-- [02. 임베딩과 의미 기반 검색](/genai/embeddings_and_search.md)
-- [03. RAG와 벡터 데이터베이스](/genai/rag_and_vector_db.md)
-- [04. 소형 언어 모델(SLM)과 로컬 추론](/genai/slm.md)
-- [05. AI 애플리케이션을 위한 UX 설계](/genai/ai_ux.md)
-- [실습 코드 모음](/genai/practice/README.md)
 
 # git
 - [about git, github](/git/about.md)

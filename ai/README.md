@@ -1,0 +1,34 @@
+# AI (Generative AI · RAG · SLM & Edge AI)
+
+Generative AI 기초부터 검색 증강 생성(RAG) 심화, 소형 언어 모델(SLM) 및 온디바이스 Edge AI까지 핵심 개념과 실습을 주제별로 정리한다.
+
+## 참고 커리큘럼 및 자료
+
+- [Microsoft - Generative AI for Beginners](https://github.com/microsoft/generative-ai-for-beginners)
+- [Microsoft - RAG Time](https://github.com/microsoft/rag-time)
+- [Microsoft - Edge AI for Beginners](https://github.com/microsoft/edgeai-for-beginners)
+- [Microsoft - Phi Cookbook](https://github.com/microsoft/PhiCookBook)
+
+---
+
+## 목차
+
+### Fundamentals
+- [전체 구조 조감도 (Tokenization · System Prompt · Embedding · RAG)](./fundamentals/overview.md)
+- [토큰화와 시스템 프롬프트](./fundamentals/prompt_and_tokenization.md)
+- [임베딩과 의미 기반 검색](./fundamentals/embeddings_and_search.md)
+- [AI 애플리케이션을 위한 UX 설계](./fundamentals/ai_ux.md)
+
+### RAG (기초 & 심화)
+- [RAG와 벡터 데이터베이스](./rag/rag_and_vector_db.md)
+- *(예정)* 검색 고도화: Hybrid Search · Reranking · Query Rewriting (`rag-time` Journey 2)
+- *(예정)* 벡터 인덱스 최적화: 양자화 · MRL · Oversampling (`rag-time` Journey 3)
+- *(예정)* 멀티모달 RAG와 Multi-Vector 검색 (`rag-time` Journey 4)
+- *(예정)* Agentic RAG: Query Decomposition과 Reflection (`rag-time` Bonus)
+
+### SLM & Edge AI
+- [소형 언어 모델(SLM)과 로컬 추론](./slm-edge/slm.md)
+- *(예정)* `edgeai-for-beginners` · `PhiCookBook` 온디바이스 추론 및 최적화 정리
+
+### Practice
+- [실습 코드 모음](./practice/README.md)
