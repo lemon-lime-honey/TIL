@@ -39,7 +39,7 @@ LM Studio에서 **생성 모델 1개 + 다국어 임베딩 모델 1개**를 다�
 Arch Linux는 PEP 668 정책상 시스템 Python에 직접 `pip install`이 막혀 있으므로 가상환경(`.venv`)을 사용한다.
 
 ```bash
-cd genai/practice/01_mini_rag
+cd ai/practice/01_mini_rag
 python -m venv .venv
 source .venv/bin/activate
 pip install openai

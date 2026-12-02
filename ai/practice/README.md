@@ -1,6 +1,6 @@
-# GenAI 실습 코드 모음
+# AI 실습 코드 모음
 
-클라우드 유료 API 키 없이 **로컬 환경(LM Studio / Ollama + Python)** 만으로 Generative AI · RAG 핵심 개념을 단계별로 구현·검증하는 실습 모음이다.
+클라우드 유료 API 키 없이 **로컬 환경(LM Studio / Ollama + Python)** 만으로 Generative AI · RAG · SLM 핵심 개념을 단계별로 구현·검증하는 실습 모음이다.
 
 ## 실습 목록
 
