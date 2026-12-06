@@ -24,7 +24,7 @@ Generative AI 기초부터 검색 증강 생성(RAG) 심화, 소형 언어 모�
 - [검색 고도화: Hybrid Search · Reranking · Query Rewriting (`rag-time` Journey 2)](./rag/advanced_retrieval.md)
 - [벡터 인덱스 최적화: 양자화 · MRL · Oversampling (`rag-time` Journey 3)](./rag/vector_compression.md)
 - [멀티모달 RAG와 Multi-Vector 검색 (`rag-time` Journey 4)](./rag/multimodal_and_multivector.md)
-- *(예정)* Agentic RAG: Query Decomposition과 Reflection (`rag-time` Bonus)
+- [Agentic RAG: Query Decomposition과 Reflection (`rag-time` Bonus)](./rag/agentic_rag.md)
 
 ### SLM & Edge AI
 - [소형 언어 모델(SLM)과 로컬 추론](./slm-edge/slm.md)
