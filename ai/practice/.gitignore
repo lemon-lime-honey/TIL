@@ -1,4 +1,5 @@
 .rag_index.json
+.chroma_db/
 .venv/
 __pycache__/
 *.pyc
