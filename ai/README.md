@@ -22,7 +22,7 @@ Generative AI 기초부터 검색 증강 생성(RAG) 심화, 소형 언어 모�
 ### RAG (기초 & 심화)
 - [RAG와 벡터 데이터베이스](./rag/rag_and_vector_db.md)
 - [검색 고도화: Hybrid Search · Reranking · Query Rewriting (`rag-time` Journey 2)](./rag/advanced_retrieval.md)
-- *(예정)* 벡터 인덱스 최적화: 양자화 · MRL · Oversampling (`rag-time` Journey 3)
+- [벡터 인덱스 최적화: 양자화 · MRL · Oversampling (`rag-time` Journey 3)](./rag/vector_compression.md)
 - *(예정)* 멀티모달 RAG와 Multi-Vector 검색 (`rag-time` Journey 4)
 - *(예정)* Agentic RAG: Query Decomposition과 Reflection (`rag-time` Bonus)
 
