@@ -12,6 +12,7 @@
   - [RAG와 벡터 데이터베이스](/ai/rag/rag_and_vector_db.md)
   - [검색 고도화: Hybrid Search · Reranking · Query Rewriting](/ai/rag/advanced_retrieval.md)
   - [벡터 인덱스 최적화: 양자화 · MRL · Oversampling](/ai/rag/vector_compression.md)
+  - [멀티모달 RAG와 Multi-Vector 검색](/ai/rag/multimodal_and_multivector.md)
 - slm-edge
   - [소형 언어 모델(SLM)과 로컬 추론](/ai/slm-edge/slm.md)
 
