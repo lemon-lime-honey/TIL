@@ -56,15 +56,8 @@ RAG는 **Retriever(검색기)** 와 **Generator(생성기, LLM)** 를 결합한 
 
 단순 벡터 유사도 검색(Bi-Encoder)은 **질문과 문서를 각각 독립적으로 벡터화**해 비교하므로 속도는 빠르지만, 미묘한 문맥 일치도까지 완벽히 잡아내지는 못한다. 이를 보완하기 위해 **2단계 검색(Two-Stage Retrieval)** 구조를 사용한다.
 
-```mermaid
-flowchart LR
-    Q["사용자 질문"] --> R1["1단계: Retriever (Bi-Encoder / Hybrid)<br/>빠르게 후보 Top-20 추출"]
-    R1 --> R2["2단계: Reranker (Cross-Encoder)<br/>(질문, 청크) 쌍을 함께 정밀 채점 -> Top-3~5 선별"]
-    R2 --> LLM["LLM 프롬프트에 최종 컨텍스트 주입"]
-```
-
-- **1단계 (Retriever)**: 빠르지만 대략적인 필터링 → 재현율(Recall)을 높이기 위해 후보를 넉넉하게(예: 15~20개) 뽑는다.
-- **2단계 (Reranker)**: Cross-Encoder 모델(예: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, Cohere Rerank, Azure AI Search Semantic Reranker)에 `(질문, 후보 청크)`를 **한꺼번에** 입력해 정밀한 관련도 점수를 매겨 상위 3~5개만 남긴다.
+- **1단계 (Retriever — Bi-Encoder / Hybrid)**: 빠르지만 대략적인 필터링 → 재현율(Recall)을 높이기 위해 후보를 넉넉하게(예: 15~20개) 뽑는다.
+- **2단계 (Reranker — Cross-Encoder)**: Cross-Encoder 모델(예: `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, Cohere Rerank, Azure AI Search Semantic Reranker)에 `(질문, 후보 청크)`를 **한꺼번에** 입력해 정밀한 관련도 점수를 매겨 상위 3~5개만 선별한 뒤 LLM 프롬프트에 주입한다.
 
 ---
 

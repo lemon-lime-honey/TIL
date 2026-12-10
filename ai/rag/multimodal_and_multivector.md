@@ -44,20 +44,12 @@
 
 벡터 검색과 조건 필터링(예: `category == '보안'`, `doc_id IN [...]`)을 함께 쓸 때는 **필터를 언제 적용하는지**가 검색 결과를 완전히 바꾼다.
 
-```mermaid
-flowchart TD
-    subgraph Post["Post-Filtering (후필터링 — 함정)"]
-        P1["전체 인덱스에서 벡터 Top-5 추출"] --> P2["조건(category='보안') 필터링"]
-        P2 --> P3["상위 5개가 모두 다른 카테고리면 결과 0건!"]
-    end
+| 방식 | 실행 순서 | 결과 / 주의점 |
+| :--- | :--- | :--- |
+| **Post-Filtering (후필터링 — 함정)** | 전체 인덱스에서 벡터 Top-5 추출 → 조건(`category='보안'`) 필터링 | 상위 5개가 모두 다른 카테고리였다면 **결과가 0건**이 되는 치명적 누락 발생 |
+| **Pre-Filtering (전필터링 — 권장)** | 조건(`category='보안'`)으로 대상 집합 먼저 축소 → 축소된 집합 안에서만 벡터 Top-5 계산 | **항상 조건을 만족하는 정확한 Top-5 보장** |
 
-    subgraph Pre["Pre-Filtering (전필터링 — 권장)"]
-        R1["조건(category='보안')으로 대상 집합 먼저 축소"] --> R2["축소된 집합 안에서만 벡터 Top-5 계산"]
-        R2 --> R3["항상 조건을 만족하는 정확한 Top-5 보장"]
-    end
-```
-
-- **Pre-filtering (`VectorFilterMode.PRE_FILTER`)**: 조건을 만족하는 문서만 먼저 추린 뒤 그 안에서 최근접 이웃을 찾는다. 특정 문서·폴더·날짜 범위만 지정해 검색하는 기능에서는 **반드시 Pre-filtering**을 사용해야 한다.
+- **Pre-filtering (`VectorFilterMode.PRE_FILTER`)**: 특정 문서·폴더·날짜 범위만 지정해 검색하는 기능에서는 **반드시 Pre-filtering**을 사용해야 한다.
 - **Exact KNN (`exhaustive=True`) vs ANN (HNSW)**: Pre-filtering으로 남은 후보가 수천 개 이하로 충분히 작다면, HNSW 근사 인덱스보다 **전수 비교(Exact KNN)** 가 100% 정확하면서도 오히려 더 빠를 수 있다.
 
 ---
