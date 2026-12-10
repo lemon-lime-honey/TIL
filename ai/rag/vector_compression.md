@@ -58,15 +58,8 @@ HNSW 같은 그래프 기반 벡터 인덱스는 빠른 검색을 위해 벡터�
 
 압축된 벡터만으로 최종 Top-5를 바로 확정하면 양자화 오차 때문에 순위가 뒤바뀔 수 있다. 이를 해결하는 표준 아키텍처가 **메모리(Hot, 압축) + 디스크(Cold, 원본) 2계층 검색**이다.
 
-```mermaid
-flowchart LR
-    Q["질의 벡터"] --> S1["1단계: Oversampling (RAM)<br/>압축 인덱스(Int8/Binary)에서<br/>목표 Top-5 × 배수(예: 10배 = 50개) 초고속 추출"]
-    S1 --> S2["2단계: Rescoring (Disk -> RAM)<br/>추출된 50개의 원본 Float32 벡터만 읽어와<br/>정밀 코사인 유사도 재계산"]
-    S2 --> OUT["최종 Top-5 반환<br/>(원본에 근접한 정확도 + 메모리 대폭 절감)"]
-```
-
-- **Oversampling (`oversample_ratio`, 예: 4× ~ 10×)**: 압축 인덱스에서 최종 필요한 `top_k`보다 몇 배 더 많은 후보를 넉넉히 뽑는다.
-- **Rescoring (`discard_originals=False`)**: 원본 `Float32` 벡터는 RAM이 아닌 **저렴한 디스크**에만 보관해 두고, 1단계에서 뽑힌 소수 후보(예: 50개)의 원본 벡터만 읽어 정밀 점수를 다시 매긴다.
+- **1단계 — Oversampling (`oversample_ratio`, 예: 4× ~ 10×)**: RAM에 상주한 압축 인덱스(Int8/Binary)에서 최종 필요한 `top_k`보다 몇 배 더 많은 후보(예: 5 × 10 = 50개)를 초고속으로 뽑는다.
+- **2단계 — Rescoring (`discard_originals=False`)**: 원본 `Float32` 벡터는 저렴한 디스크에만 보관해 두고, 1단계에서 뽑힌 소수 후보(50개)의 원본 벡터만 읽어 정밀 코사인 유사도를 재계산해 최종 Top-5를 확정한다.
 - **`discard_originals=True`와의 트레이드오프**: 디스크 용량까지 극한으로 줄여야 할 때는 원본을 버릴 수도 있지만, Rescoring이 불가능해져 Binary Quantization 단독 사용 시 품질 저하를 감수해야 한다.
 
 ---

@@ -8,16 +8,7 @@
 
 ## 1. 검색 시스템의 5단계 진화
 
-```mermaid
-flowchart LR
-    Q["사용자 질문<br/>(+ 대화 히스토리)"] --> QR["Stage 5: Query Rewriting<br/>질의 정제 · 다중 쿼리 생성"]
-    QR --> KW["Stage 1: Keyword (BM25)<br/>후보 Top-50"]
-    QR --> VEC["Stage 2: Vector (ANN)<br/>후보 Top-50"]
-    KW --> RRF["Stage 3: Hybrid Fusion (RRF)<br/>순위 기반 통합"]
-    VEC --> RRF
-    RRF --> RR["Stage 4: Semantic Reranker<br/>(Cross-Encoder 정밀 재정렬)"]
-    RR --> TOP["최종 Top-5 청크 -> LLM 생성"]
-```
+전체 실행 흐름은 **질의 재작성(Stage 5) → [키워드 BM25(Stage 1) ∥ 벡터 ANN(Stage 2), 각 Top-50] → RRF 통합(Stage 3) → Semantic Reranker(Stage 4) → 최종 Top-5 LLM 생성** 순으로 동작한다.
 
 | 단계 | 방식 | 강점 | 한계 |
 | :--- | :--- | :--- | :--- |
