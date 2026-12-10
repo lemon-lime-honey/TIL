@@ -33,7 +33,7 @@ Generative AI 기초부터 검색 증강 생성(RAG) 심화, 소형 언어 모�
 - [SLM Function Calling, 구조화 출력(Constrained Decoding)과 MCP (`edgeai` Module 06)](./slm-edge/slm_function_calling_and_mcp.md)
 - [로컬 모델 벤치마킹, 모델 라우팅과 운영 패턴 (`edgeai` Module 07 · 08)](./slm-edge/local_benchmarking_and_routing.md)
 - [RAG vs Fine-Tuning과 LoRA / QLoRA 원리 (`PhiCookBook`)](./slm-edge/slm_fine_tuning_vs_rag_and_lora.md)
-- *(예정)* Guidance 제약 생성 심화와 Zero-Cloud 로컬 RAG 레시피 (`PhiCookBook`)
+- [Guidance 제약 생성 심화와 Zero-Cloud 로컬 RAG 레시피 (`PhiCookBook`)](./slm-edge/structured_generation_and_local_rag_recipes.md)
 
 ### Practice
 - [실습 코드 모음](./practice/README.md)

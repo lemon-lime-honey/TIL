@@ -21,6 +21,7 @@
   - [SLM Function Calling, 구조화 출력과 MCP](/ai/slm-edge/slm_function_calling_and_mcp.md)
   - [로컬 모델 벤치마킹, 모델 라우팅과 운영 패턴](/ai/slm-edge/local_benchmarking_and_routing.md)
   - [RAG vs Fine-Tuning과 LoRA / QLoRA 원리](/ai/slm-edge/slm_fine_tuning_vs_rag_and_lora.md)
+  - [Guidance 제약 생성 심화와 Zero-Cloud 로컬 RAG 레시피](/ai/slm-edge/structured_generation_and_local_rag_recipes.md)
 
 # c
 - [readme](/c/README.md)
