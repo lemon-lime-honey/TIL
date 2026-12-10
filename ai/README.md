@@ -38,7 +38,7 @@ Generative AI 기초부터 검색 증강 생성(RAG) 심화, 소형 언어 모�
 - [RAG vs Fine-Tuning과 LoRA / QLoRA 원리 (`PhiCookBook`)](./slm-edge/slm_fine_tuning_vs_rag_and_lora.md)
 - [Guidance 제약 생성 심화와 Zero-Cloud 로컬 RAG 레시피 (`PhiCookBook`)](./slm-edge/structured_generation_and_local_rag_recipes.md)
 - [Gemma 4, Speculative Decoding(MTP), Thinking 제어와 초소형 특화 SLM (`Gemma Cookbook`)](./slm-edge/gemma4_mtp_and_specialized_slms.md)
-- *(예정)* LiteRT-LM · EmbeddingGemma 2 온디바이스 RAG와 브라우저 AI 런타임 종합 (`Google AI Edge` · `web.dev`)
+- [LiteRT-LM · EmbeddingGemma 2 온디바이스 RAG와 브라우저 AI 런타임 종합 (`Google AI Edge` · `web.dev`)](./slm-edge/litert_lm_and_browser_edge_ai.md)
 
 ### Practice
 - [실습 코드 모음](./practice/README.md)
