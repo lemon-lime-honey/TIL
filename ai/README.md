@@ -28,7 +28,10 @@ Generative AI 기초부터 검색 증강 생성(RAG) 심화, 소형 언어 모�
 
 ### SLM & Edge AI
 - [소형 언어 모델(SLM)과 로컬 추론](./slm-edge/slm.md)
-- *(예정)* `edgeai-for-beginners` · `PhiCookBook` 온디바이스 추론 및 최적화 정리
+- [Edge AI 아키텍처와 최신 경량 SLM 패밀리 (`edgeai` Module 01 · 02)](./slm-edge/edge_ai_and_slm_architectures.md)
+- *(예정)* 모델 최적화와 로컬 추론 런타임: `llama.cpp` · ONNX/Olive · OpenVINO · MLX (`edgeai` Module 03 · 04)
+- *(예정)* SLM Function Calling과 MCP (`edgeai` Module 06)
+- *(예정)* 로컬 배포 · 벤치마킹 · 모델 라우팅 (`edgeai` Module 07 · 08)
 
 ### Practice
 - [실습 코드 모음](./practice/README.md)
