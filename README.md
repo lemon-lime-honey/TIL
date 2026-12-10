@@ -16,6 +16,7 @@
   - [Agentic RAG: Query Decomposition과 Reflection](/ai/rag/agentic_rag.md)
 - slm-edge
   - [소형 언어 모델(SLM)과 로컬 추론](/ai/slm-edge/slm.md)
+  - [Edge AI 아키텍처와 최신 경량 SLM 패밀리](/ai/slm-edge/edge_ai_and_slm_architectures.md)
 
 # c
 - [readme](/c/README.md)
