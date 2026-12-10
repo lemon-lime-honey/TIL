@@ -18,6 +18,7 @@
   - [소형 언어 모델(SLM)과 로컬 추론](/ai/slm-edge/slm.md)
   - [Edge AI 아키텍처와 최신 경량 SLM 패밀리](/ai/slm-edge/edge_ai_and_slm_architectures.md)
   - [모델 최적화와 로컬 추론 런타임](/ai/slm-edge/model_optimization_and_runtimes.md)
+  - [SLM Function Calling, 구조화 출력과 MCP](/ai/slm-edge/slm_function_calling_and_mcp.md)
 
 # c
 - [readme](/c/README.md)
