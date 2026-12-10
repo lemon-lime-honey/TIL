@@ -8,6 +8,9 @@ Generative AI 기초부터 검색 증강 생성(RAG) 심화, 소형 언어 모�
 - [Microsoft - RAG Time](https://github.com/microsoft/rag-time)
 - [Microsoft - Edge AI for Beginners](https://github.com/microsoft/edgeai-for-beginners)
 - [Microsoft - Phi Cookbook](https://github.com/microsoft/PhiCookBook)
+- [Google - Gemma Cookbook](https://github.com/google-gemma/cookbook)
+- [Google AI Edge - LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM)
+- [web.dev - Learn AI](https://web.dev/learn/ai/welcome)
 
 ---
 
@@ -34,6 +37,8 @@ Generative AI 기초부터 검색 증강 생성(RAG) 심화, 소형 언어 모�
 - [로컬 모델 벤치마킹, 모델 라우팅과 운영 패턴 (`edgeai` Module 07 · 08)](./slm-edge/local_benchmarking_and_routing.md)
 - [RAG vs Fine-Tuning과 LoRA / QLoRA 원리 (`PhiCookBook`)](./slm-edge/slm_fine_tuning_vs_rag_and_lora.md)
 - [Guidance 제약 생성 심화와 Zero-Cloud 로컬 RAG 레시피 (`PhiCookBook`)](./slm-edge/structured_generation_and_local_rag_recipes.md)
+- [Gemma 4, Speculative Decoding(MTP), Thinking 제어와 초소형 특화 SLM (`Gemma Cookbook`)](./slm-edge/gemma4_mtp_and_specialized_slms.md)
+- *(예정)* LiteRT-LM · EmbeddingGemma 2 온디바이스 RAG와 브라우저 AI 런타임 종합 (`Google AI Edge` · `web.dev`)
 
 ### Practice
 - [실습 코드 모음](./practice/README.md)
