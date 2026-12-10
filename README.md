@@ -20,6 +20,7 @@
   - [모델 최적화와 로컬 추론 런타임](/ai/slm-edge/model_optimization_and_runtimes.md)
   - [SLM Function Calling, 구조화 출력과 MCP](/ai/slm-edge/slm_function_calling_and_mcp.md)
   - [로컬 모델 벤치마킹, 모델 라우팅과 운영 패턴](/ai/slm-edge/local_benchmarking_and_routing.md)
+  - [RAG vs Fine-Tuning과 LoRA / QLoRA 원리](/ai/slm-edge/slm_fine_tuning_vs_rag_and_lora.md)
 
 # c
 - [readme](/c/README.md)
