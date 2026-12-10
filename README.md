@@ -19,6 +19,7 @@
   - [Edge AI 아키텍처와 최신 경량 SLM 패밀리](/ai/slm-edge/edge_ai_and_slm_architectures.md)
   - [모델 최적화와 로컬 추론 런타임](/ai/slm-edge/model_optimization_and_runtimes.md)
   - [SLM Function Calling, 구조화 출력과 MCP](/ai/slm-edge/slm_function_calling_and_mcp.md)
+  - [로컬 모델 벤치마킹, 모델 라우팅과 운영 패턴](/ai/slm-edge/local_benchmarking_and_routing.md)
 
 # c
 - [readme](/c/README.md)
