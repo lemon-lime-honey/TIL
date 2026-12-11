@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser AI Runtime &amp; Web Worker Lab (Single-HTML)</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --fail: #f85149;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 18px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.55rem;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .env-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .pill.ok { border-color: rgba(63, 185, 80, 0.5); color: #7ee787; }
+    .pill.warn { border-color: rgba(210, 153, 34, 0.5); color: #f2cc60; }
+    .pill.fail { border-color: rgba(248, 81, 73, 0.5); color: #ffa198; }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 0.96rem;
+      color: var(--accent);
+    }
+    .desc {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .file-label {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover, .file-label:hover {
+      background: #293240;
+      border-color: var(--accent);
+    }
+    button.primary {
+      background: #1f6feb;
+      border-color: #388bfd;
+      color: #ffffff;
+    }
+    button.primary:hover { background: #388bfd; }
+    button.danger {
+      background: rgba(248, 81, 73, 0.14);
+      border-color: rgba(248, 81, 73, 0.5);
+      color: #ffa198;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    input[type="file"] { display: none; }
+    select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.86rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    td.mono {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      word-break: break-word;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(63, 185, 80, 0.16); color: #7ee787; }
+    .badge.warn { background: rgba(210, 153, 34, 0.16); color: #f2cc60; }
+    .badge.fail { background: rgba(248, 81, 73, 0.16); color: #ffa198; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .subcard {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .metric-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .metric {
+      flex: 1 1 150px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .metric .label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .metric .value {
+      font-family: var(--mono);
+      font-size: 1.08rem;
+      font-weight: 600;
+    }
+
+    /* Live smoothness bar */
+    .jank-track {
+      position: relative;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+    .jank-ball {
+      position: absolute;
+      top: 3px;
+      left: 0;
+      width: 36px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--accent);
+      will-change: transform;
+    }
+
+    .progress-wrap {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width 0.08s linear;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      text-align: center;
+      background: rgba(88, 166, 255, 0.03);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(88, 166, 255, 0.1);
+    }
+
+    pre.log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin: 10px 0 0;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #c9d1d9;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Browser AI Runtime &amp; Web Worker Lab</h1>
+        <p class="subtitle">외부 서버·CDN 없이 단일 HTML로 브라우저 AI 런타임 제약(WebGPU · WASM · Blob Worker · 로컬 파일 스트리밍)을 실측하는 실습 도구</p>
+      </div>
+      <div class="env-strip" id="envStrip">
+        <span class="pill">진단 중...</span>
+      </div>
+    </header>
+
+    <!-- MODULE 1: DIAGNOSTICS -->
+    <section class="card" id="secDiag">
+      <div class="card-header">
+        <h2>1. 브라우저 AI 런타임 환경 진단 (Main Thread vs Inline Blob Worker)</h2>
+        <div class="btn-row">
+          <button id="btnRediag">다시 측정</button>
+          <button id="btnCopyJson">JSON 복사</button>
+          <button id="btnDownloadJson">JSON 다운로드</button>
+        </div>
+      </div>
+      <p class="desc">
+        <code>file://</code> 더블클릭(일반/시크릿 모드)과 <code>http://localhost</code>에서 WebGPU 어댑터, Wasm SIMD/JSPI, <code>SharedArrayBuffer</code>, 로컬 파일 API의 동작 차이를 메인 스레드와 Classic Inline Blob Worker 양쪽에서 동시에 확인합니다.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 24%;">항목</th>
+            <th style="width: 18%;">Main Thread</th>
+            <th style="width: 18%;">Blob Worker</th>
+            <th>세부 정보 / 의미</th>
+          </tr>
+        </thead>
+        <tbody id="diagBody">
+          <tr><td colspan="4" class="mono">진단 실행 중...</td></tr>
+        </tbody>
+      </table>
+
+      <h3>런타임별 호환성 요약 (현재 브라우저·프로토콜 기준)</h3>
+      <div class="grid-2" id="runtimeSummary"></div>
+    </section>
+
+    <!-- MODULE 2: MAIN THREAD VS WEB WORKER -->
+    <section class="card" id="secWorker">
+      <div class="card-header">
+        <h2>2. Main Thread vs Web Worker UI 프리징 실험 (벡터 Top-K 코사인 검색)</h2>
+        <div class="btn-row">
+          <label for="selVecCount" style="font-size:0.84rem;color:var(--muted);">벡터 규모:</label>
+          <select id="selVecCount">
+            <option value="15000">15,000 × 256d (가벼움)</option>
+            <option value="40000" selected>40,000 × 256d (권장)</option>
+            <option value="80000">80,000 × 256d (무거움)</option>
+          </select>
+          <button id="btnRunMain" class="danger">Main Thread 실행 (프리징 체험)</button>
+          <button id="btnRunWorker" class="primary">Blob Worker 실행 (Zero-Copy)</button>
+          <button id="btnCancelWorker" disabled>Worker 취소</button>
+        </div>
+      </div>
+      <p class="desc">
+        아래 파란 막대가 부드럽게 왕복하는 동안 L2 정규화된 벡터 코퍼스(256차원, MRL 압축 시뮬레이션)에서 질의 벡터와 코사인 유사도 Top-5를 브루트포스 계산합니다. Main Thread 실행 시 애니메이션 멈춤(Max Frame Jank)과 Blob Worker + <code>Transferable ArrayBuffer</code> 실행 결과를 비교해 보세요.
+      </p>
+
+      <div class="jank-track" aria-label="UI smoothness indicator">
+        <div class="jank-ball" id="jankBall"></div>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric">
+          <div class="label">실시간 UI FPS</div>
+          <div class="value" id="mFps">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">최근 실행 최대 프레임 멈춤 (Jank)</div>
+          <div class="value" id="mMaxJank">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">계산 소요 시간</div>
+          <div class="value" id="mElapsed">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">처리량 (Vectors/sec)</div>
+          <div class="value" id="mThroughput">--</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap"><div class="progress-bar" id="workerProgress"></div></div>
+      <pre class="log" id="workerLog">대기 중. 버튼을 눌러 Main Thread와 Blob Worker의 차이를 비교하세요.</pre>
+    </section>
+
+    <!-- MODULE 3: LOCAL MODEL FILE STREAMING -->
+    <section class="card" id="secStream">
+      <div class="card-header">
+        <h2>3. 무서버 대용량 로컬 모델 스트리밍 &amp; 헤더 검사 (<code>file.stream()</code>)</h2>
+        <div class="btn-row">
+          <label class="file-label" for="fileInput">로컬 모델 파일 선택 (.gguf / .litertlm / 임의 파일)</label>
+          <input id="fileInput" type="file" />
+          <button id="btnGenSynthetic">가상 64 MB GGUF 스트림 테스트</button>
+          <button id="btnCancelStream" disabled>스트림 취소</button>
+        </div>
+      </div>
+      <p class="desc">
+        Cache API나 IndexedDB 없이 <code>File.stream()</code>(<code>ReadableStream</code>)으로 수 GB짜리 로컬 <code>.gguf</code> / <code>.litertlm</code> 파일을 일정 청크 단위로 순차 읽기하며 헤더 메타데이터를 파싱하고 실제 디스크→브라우저 읽기 대역폭(MB/s)을 측정합니다. 읽은 청크는 즉시 폐기하므로 탭 메모리 증가를 최소화합니다.
+      </p>
+
+      <div class="dropzone" id="dropzone">
+        여기에 로컬 <code>.gguf</code>, <code>.litertlm</code> 또는 대용량 바이너리 파일을 드래그&amp;드롭하거나 위 버튼을 눌러 선택하세요.
+      </div>
+
+      <div class="metric-row">
+        <div class="metric">
+          <div class="label">감지된 포맷</div>
+          <div class="value" id="sFormat">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">진행률 / 파일 크기</div>
+          <div class="value" id="sProgress">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">스트리밍 속도</div>
+          <div class="value" id="sSpeed">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">헤더 / 체크섬 (FNV-1a 샘플)</div>
+          <div class="value" id="sDigest">--</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap"><div class="progress-bar" id="streamProgress"></div></div>
+      <pre class="log" id="streamLog">대기 중. 실제 .gguf / .litertlm 파일이나 가상 64 MB 테스트로 스트리밍 대역폭을 측정할 수 있습니다.</pre>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // Standard minimal Wasm modules for feature detection (verified via WebAssembly.validate)
+      const WASM_SIMD_BYTES = [0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11];
+      const WASM_RELAXED_SIMD_BYTES = [0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,15,1,13,0,65,1,253,15,65,2,253,15,253,128,2,11];
+      const WASM_MEM64_BYTES = [0,97,115,109,1,0,0,0,5,3,1,4,1];
+
+      const fmtBytes = (n) => {
+        if (typeof n !== "number" || !Number.isFinite(n)) return "N/A";
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        let v = n;
+        let idx = 0;
+        while (v >= 1024 && idx < units.length - 1) {
+          v /= 1024;
+          idx++;
+        }
+        return `${v.toFixed(idx === 0 ? 0 : 2)} ${units[idx]}`;
+      };
+
+      const badge = (state, label) => {
+        const cls = state === true || state === "ok" ? "ok" : state === "warn" ? "warn" : "fail";
+        const text = label ?? (state === true ? "YES" : state === false ? "NO" : String(state));
+        return `<span class="badge ${cls}">${escapeHtml(text)}</span>`;
+      };
+
+      const escapeHtml = (s) =>
+        String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+      // =========================================================================
+      // MODULE 1: MAIN THREAD + INLINE BLOB WORKER DIAGNOSTICS
+      // =========================================================================
+      async function probeWebGPU(scope) {
+        const out = {
+          hasNavigatorGpu: Boolean(scope.navigator && "gpu" in scope.navigator && scope.navigator.gpu),
+          adapterAcquired: false,
+          isFallbackAdapter: null,
+          info: null,
+          shaderF16: false,
+          maxBufferSize: null,
+          maxStorageBufferBindingSize: null,
+          error: null,
+        };
+        if (!out.hasNavigatorGpu) {
+          out.error = "navigator.gpu 미노출";
+          return out;
+        }
+        try {
+          const adapter = await scope.navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+          if (!adapter) {
+            out.error = "requestAdapter()가 null 반환 (GPU 블록리스트, 드라이버 또는 정책 제한 가능)";
+            return out;
+          }
+          out.adapterAcquired = true;
+          out.isFallbackAdapter = Boolean(adapter.isFallbackAdapter);
+          const ai = adapter.info || (typeof adapter.requestAdapterInfo === "function" ? await adapter.requestAdapterInfo() : null);
+          if (ai) {
+            out.info = {
+              vendor: ai.vendor || "",
+              architecture: ai.architecture || "",
+              device: ai.device || "",
+              description: ai.description || "",
+            };
+          }
+          out.shaderF16 = Boolean(adapter.features && adapter.features.has("shader-f16"));
+          if (adapter.limits) {
+            out.maxBufferSize = adapter.limits.maxBufferSize;
+            out.maxStorageBufferBindingSize = adapter.limits.maxStorageBufferBindingSize;
+          }
+        } catch (err) {
+          out.error = String(err && err.message ? err.message : err);
+        }
+        return out;
+      }
+
+      function probeWebGL2() {
+        try {
+          const canvas = document.createElement("canvas");
+          const gl = canvas.getContext("webgl2");
+          if (!gl) return { supported: false, renderer: null, vendor: null };
+          const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+          return {
+            supported: true,
+            renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+            vendor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
+          };
+        } catch (err) {
+          return { supported: false, error: String(err) };
+        }
+      }
+
+      function probeWasm() {
+        const hasWasm = typeof WebAssembly === "object";
+        if (!hasWasm) return { supported: false, simd: false, relaxedSimd: false, memory64: false, jspi: false };
+        const validate = (arr) => {
+          try { return WebAssembly.validate(new Uint8Array(arr)); } catch { return false; }
+        };
+        return {
+          supported: true,
+          simd: validate(WASM_SIMD_BYTES),
+          relaxedSimd: validate(WASM_RELAXED_SIMD_BYTES),
+          memory64: validate(WASM_MEM64_BYTES),
+          jspi: typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function",
+        };
+      }
+
+      async function probeStorage() {
+        const res = {
+          showDirectoryPicker: typeof window.showDirectoryPicker === "function",
+          showOpenFilePicker: typeof window.showOpenFilePicker === "function",
+          cacheApiExposed: typeof window.caches !== "undefined",
+          cacheApiUsable: false,
+          indexedDbExposed: typeof window.indexedDB !== "undefined",
+          storageEstimate: null,
+          serviceWorkerExposed: "serviceWorker" in navigator,
+          serviceWorkerAllowedNote: location.protocol === "file:" ? "file:// (null origin)에서는 등록 불가" : "HTTP(S) 출처",
+        };
+        if (res.cacheApiExposed) {
+          try {
+            await caches.keys();
+            res.cacheApiUsable = true;
+          } catch (err) {
+            res.cacheApiUsable = false;
+            res.cacheApiError = String(err && err.message ? err.message : err);
+          }
+        }
+        if (navigator.storage && typeof navigator.storage.estimate === "function") {
+          try {
+            const est = await navigator.storage.estimate();
+            res.storageEstimate = { quota: est.quota ?? null, usage: est.usage ?? null };
+          } catch (err) {
+            res.storageEstimate = { error: String(err && err.message ? err.message : err) };
+          }
+        }
+        return res;
+      }
+
+      function runBlobWorkerProbe() {
+        return new Promise((resolve) => {
+          const workerSource = `
+            const SIMD = new Uint8Array(${JSON.stringify(WASM_SIMD_BYTES)});
+            const RELAXED = new Uint8Array(${JSON.stringify(WASM_RELAXED_SIMD_BYTES)});
+            const MEM64 = new Uint8Array(${JSON.stringify(WASM_MEM64_BYTES)});
+            (async () => {
+              const validate = (u8) => { try { return WebAssembly.validate(u8); } catch { return false; } };
+              const webgpu = { hasNavigatorGpu: Boolean(self.navigator && 'gpu' in self.navigator && self.navigator.gpu), adapterAcquired: false, isFallbackAdapter: null, info: null, shaderF16: false, maxBufferSize: null, error: null };
+              if (webgpu.hasNavigatorGpu) {
+                try {
+                  const ad = await self.navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+                  if (!ad) {
+                    webgpu.error = 'requestAdapter() null';
+                  } else {
+                    webgpu.adapterAcquired = true;
+                    webgpu.isFallbackAdapter = Boolean(ad.isFallbackAdapter);
+                    const ai = ad.info || (typeof ad.requestAdapterInfo === 'function' ? await ad.requestAdapterInfo() : null);
+                    if (ai) webgpu.info = { vendor: ai.vendor || '', architecture: ai.architecture || '', device: ai.device || '', description: ai.description || '' };
+                    webgpu.shaderF16 = Boolean(ad.features && ad.features.has('shader-f16'));
+                    if (ad.limits) webgpu.maxBufferSize = ad.limits.maxBufferSize;
+                  }
+                } catch (e) {
+                  webgpu.error = String(e && e.message ? e.message : e);
+                }
+              }
+              self.postMessage({
+                ok: true,
+                isSecureContext: Boolean(self.isSecureContext),
+                crossOriginIsolated: Boolean(self.crossOriginIsolated),
+                sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
+                atomics: typeof Atomics === 'object',
+                wasm: {
+                  supported: typeof WebAssembly === 'object',
+                  simd: validate(SIMD),
+                  relaxedSimd: validate(RELAXED),
+                  memory64: validate(MEM64),
+                  jspi: typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function',
+                },
+                webgpu,
+              });
+            })();
+          `;
+          try {
+            const blob = new Blob([workerSource], { type: "text/javascript" });
+            const url = URL.createObjectURL(blob);
+            const w = new Worker(url);
+            const timer = setTimeout(() => {
+              w.terminate();
+              URL.revokeObjectURL(url);
+              resolve({ ok: false, error: "Blob Worker timeout (5s)" });
+            }, 5000);
+            w.onmessage = (ev) => {
+              clearTimeout(timer);
+              w.terminate();
+              URL.revokeObjectURL(url);
+              resolve(ev.data);
+            };
+            w.onerror = (ev) => {
+              clearTimeout(timer);
+              w.terminate();
+              URL.revokeObjectURL(url);
+              resolve({ ok: false, error: ev.message || "Worker error" });
+            };
+          } catch (err) {
+            resolve({ ok: false, error: String(err && err.message ? err.message : err) });
+          }
+        });
+      }
+
+      let lastDiagnosticReport = null;
+
+      async function runAllDiagnostics() {
+        const [mainGpu, storage, worker] = await Promise.all([
+          probeWebGPU(window),
+          probeStorage(),
+          runBlobWorkerProbe(),
+        ]);
+
+        const report = {
+          timestamp: new Date().toISOString(),
+          userAgent: navigator.userAgent,
+          protocol: location.protocol,
+          origin: location.origin,
+          hardwareConcurrency: navigator.hardwareConcurrency ?? null,
+          deviceMemoryGB: navigator.deviceMemory ?? null,
+          main: {
+            isSecureContext: Boolean(window.isSecureContext),
+            crossOriginIsolated: Boolean(window.crossOriginIsolated),
+            sharedArrayBuffer: typeof SharedArrayBuffer === "function",
+            atomics: typeof Atomics === "object",
+            wasm: probeWasm(),
+            webgpu: mainGpu,
+            webgl2: probeWebGL2(),
+            storage,
+          },
+          worker,
+        };
+
+        lastDiagnosticReport = report;
+        window.__labDiagnostics = report;
+        document.body.dataset.diagReady = "true";
+        renderDiagnostics(report);
+      }
+
+      function renderDiagnostics(r) {
+        const strip = document.getElementById("envStrip");
+        const gpuOk = r.main.webgpu.adapterAcquired;
+        const sabOk = r.main.sharedArrayBuffer && r.main.crossOriginIsolated;
+        strip.innerHTML = [
+          `<span class="pill ${r.protocol === "file:" ? "warn" : "ok"}">protocol: ${escapeHtml(r.protocol)}</span>`,
+          `<span class="pill ${r.main.isSecureContext ? "ok" : "fail"}">secureContext: ${r.main.isSecureContext}</span>`,
+          `<span class="pill ${gpuOk ? "ok" : "warn"}">WebGPU: ${gpuOk ? "READY" : "FALLBACK/UNAVAILABLE"}</span>`,
+          `<span class="pill ${sabOk ? "ok" : "warn"}">SAB/COI: ${sabOk}</span>`,
+          `<span class="pill">cores: ${r.hardwareConcurrency ?? "?"} / mem: ${r.deviceMemoryGB ? r.deviceMemoryGB + "GB" : "?"}</span>`,
+        ].join("");
+
+        const w = r.worker && r.worker.ok ? r.worker : null;
+        const formatGpuDetail = (g) => {
+          if (!g) return "N/A";
+          if (!g.adapterAcquired) return g.error || "어댑터 획득 실패";
+          const i = g.info || {};
+          const desc = [i.vendor, i.architecture, i.device, i.description].filter(Boolean).join(" / ") || "어댑터 정보 미노출";
+          return `${desc} | fallback=${g.isFallbackAdapter} | f16=${g.shaderF16} | maxBuf=${fmtBytes(g.maxBufferSize)}`;
+        };
+
+        const rows = [
+          [
+            "Secure Context",
+            badge(r.main.isSecureContext),
+            w ? badge(w.isSecureContext) : badge(false, "ERR"),
+            `origin=${r.origin} (WebGPU 및 일부 최신 Web API 진입 조건)`,
+          ],
+          [
+            "WebGPU Adapter",
+            badge(r.main.webgpu.adapterAcquired ? (r.main.webgpu.isFallbackAdapter ? "warn" : "ok") : "fail", r.main.webgpu.adapterAcquired ? (r.main.webgpu.isFallbackAdapter ? "SW FALLBACK" : "HW GPU") : "NO ADAPTER"),
+            w ? badge(w.webgpu.adapterAcquired ? (w.webgpu.isFallbackAdapter ? "warn" : "ok") : "fail", w.webgpu.adapterAcquired ? (w.webgpu.isFallbackAdapter ? "SW FALLBACK" : "HW GPU") : "NO ADAPTER") : badge(false, "ERR"),
+            formatGpuDetail(r.main.webgpu),
+          ],
+          [
+            "Wasm SIMD / Relaxed SIMD",
+            `${badge(r.main.wasm.simd, "SIMD")} ${badge(r.main.wasm.relaxedSimd, "Relaxed")}`,
+            w ? `${badge(w.wasm.simd, "SIMD")} ${badge(w.wasm.relaxedSimd, "Relaxed")}` : badge(false, "ERR"),
+            "CPU 폴백(WASM) 추론 속도를 좌우하는 벡터 명령어 가속",
+          ],
+          [
+            "Wasm JSPI / Memory64",
+            `${badge(r.main.wasm.jspi, "JSPI")} ${badge(r.main.wasm.memory64, "Mem64")}`,
+            w ? `${badge(w.wasm.jspi, "JSPI")} ${badge(w.wasm.memory64, "Mem64")}` : badge(false, "ERR"),
+            "JSPI는 비동기 스트리밍/동기 브릿지 오버헤드를 줄이고, Mem64는 4GB 이상 주소 공간 확장 지원",
+          ],
+          [
+            "Cross-Origin Isolated / SAB",
+            `${badge(r.main.crossOriginIsolated, "COI")} ${badge(r.main.sharedArrayBuffer, "SAB")}`,
+            w ? `${badge(w.crossOriginIsolated, "COI")} ${badge(w.sharedArrayBuffer, "SAB")}` : badge(false, "ERR"),
+            r.main.crossOriginIsolated
+              ? "멀티스레드 Wasm(pthreads) 및 공유 메모리 워커 사용 가능"
+              : "COOP/COEP HTTP 헤더 부재 → 단일 Wasm 싱글스레드 제한 (독립 Blob Worker 풀 병렬화는 가능)",
+          ],
+          [
+            "WebGL2",
+            badge(r.main.webgl2.supported),
+            `<span class="badge warn">DOM Canvas</span>`,
+            r.main.webgl2.supported
+              ? `${r.main.webgl2.vendor || ""} / ${r.main.webgl2.renderer || ""}`
+              : "WebGL2 컨텍스트 생성 실패",
+          ],
+          [
+            "Local File Picker API",
+            `${badge(r.main.storage.showDirectoryPicker, "DirPicker")} ${badge(r.main.storage.showOpenFilePicker, "FilePicker")}`,
+            `<span class="badge warn">Main Only</span>`,
+            "로컬 폴더/파일 마운트 가능 여부 (미지원/제한 시 <input type='file'> 폴백 유지)",
+          ],
+          [
+            "Cache API / Storage Quota",
+            `${badge(r.main.storage.cacheApiUsable, "CacheAPI")} ${badge(r.main.storage.indexedDbExposed, "IDB")}`,
+            `<span class="badge warn">Env-Dependent</span>`,
+            r.main.storage.storageEstimate && r.main.storage.storageEstimate.quota != null
+              ? `quota=${fmtBytes(r.main.storage.storageEstimate.quota)}, usage=${fmtBytes(r.main.storage.storageEstimate.usage)} | SW: ${r.main.storage.serviceWorkerAllowedNote}`
+              : `CacheAPI: ${r.main.storage.cacheApiError || "제한됨"} | SW: ${r.main.storage.serviceWorkerAllowedNote}`,
+          ],
+        ];
+
+        const tbody = document.getElementById("diagBody");
+        tbody.innerHTML = rows
+          .map(
+            ([name, m, wk, detail]) =>
+              `<tr><td><strong>${escapeHtml(name)}</strong></td><td>${m}</td><td>${wk}</td><td class="mono">${escapeHtml(detail)}</td></tr>`
+          )
+          .join("");
+
+        // Runtime compatibility cards
+        const workerGpuOk = Boolean(w && w.webgpu.adapterAcquired && !w.webgpu.isFallbackAdapter);
+        const wasmFastOk = Boolean(w && w.wasm.simd);
+        const isFile = r.protocol === "file:";
+        const runtimes = [
+          {
+            name: "@wllama/wllama v4.0 (GGUF · MIT)",
+            status: wasmFastOk ? (workerGpuOk ? "ok" : "warn") : "fail",
+            label: workerGpuOk ? "WebGPU + WASM 모두 가능" : wasmFastOk ? "WASM CPU 폴백 가능" : "제한됨",
+            note: r.main.crossOriginIsolated
+              ? "멀티스레드 WASM 및 하이브리드 WebGPU 오프로드 지원. 로컬 File/Blob 직접 로드 가능."
+              : "싱글스레드 WASM(Relaxed SIMD/JSPI) + WebGPU 하이브리드 경로 적합. file:// 무서버 로컬 File 로딩에 가장 유리.",
+          },
+          {
+            name: "LiteRT-LM.js (.litertlm · Apache-2.0)",
+            status: workerGpuOk ? "ok" : "warn",
+            label: workerGpuOk ? "WebGPU 경로 가능" : "하드웨어 WebGPU 어댑터 없음",
+            note: isFile
+              ? "file.stream() 로컬 스트리밍 API 지원. 단, file:// 환경에서는 내부 WASM 로더 호환성과 OS별 피크 RAM 실측 필요."
+              : "WebGPU 환경에서 Gemma 4 E2B / EmbeddingGemma 2 실행에 최적화.",
+          },
+          {
+            name: "Transformers.js v4 / ONNX Runtime Web",
+            status: isFile ? "warn" : (workerGpuOk || wasmFastOk ? "ok" : "fail"),
+            label: isFile ? "HTTP 대비 file:// 번들 마찰 큼" : "정상 구동 가능",
+            note: isFile
+              ? "기본 fetch + Cache API + 다중 ONNX 파일(.onnx/.onnx_data) 구조라 file://에서는 커스텀 로더 패치가 필요."
+              : "임베딩·리랭커·분류기 ONNX 생태계 활용에 적합.",
+          },
+          {
+            name: "WebLLM (MLC · Apache-2.0)",
+            status: !workerGpuOk || isFile ? "fail" : "ok",
+            label: !workerGpuOk ? "WebGPU 필수 (CPU 폴백 없음)" : isFile ? "file:// + Cache API 제약" : "WebGPU 구동 가능",
+            note: "WebGPU 전용 엔진이며 Cache API/IndexedDB 기반 샤드 캐싱을 전제로 함.",
+          },
+        ];
+
+        document.getElementById("runtimeSummary").innerHTML = runtimes
+          .map(
+            (rt) => `
+              <div class="subcard">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                  <strong>${escapeHtml(rt.name)}</strong>
+                  ${badge(rt.status, rt.label)}
+                </div>
+                <div style="font-size:0.84rem;color:var(--muted);">${escapeHtml(rt.note)}</div>
+              </div>
+            `
+          )
+          .join("");
+      }
+
+      document.getElementById("btnRediag").addEventListener("click", runAllDiagnostics);
+      document.getElementById("btnCopyJson").addEventListener("click", async () => {
+        if (!lastDiagnosticReport) return;
+        const text = JSON.stringify(lastDiagnosticReport, null, 2);
+        try {
+          await navigator.clipboard.writeText(text);
+          alert("진단 JSON을 클립보드에 복사했습니다.");
+        } catch {
+          prompt("클립보드 권한이 없어 아래 텍스트를 직접 복사하세요:", text);
+        }
+      });
+      document.getElementById("btnDownloadJson").addEventListener("click", () => {
+        if (!lastDiagnosticReport) return;
+        const blob = new Blob([JSON.stringify(lastDiagnosticReport, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `browser_ai_diag_${Date.now()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      // =========================================================================
+      // MODULE 2: MAIN THREAD VS BLOB WORKER VECTOR TOP-K BENCHMARK
+      // =========================================================================
+      const jankBall = document.getElementById("jankBall");
+      const mFps = document.getElementById("mFps");
+      const mMaxJank = document.getElementById("mMaxJank");
+      const mElapsed = document.getElementById("mElapsed");
+      const mThroughput = document.getElementById("mThroughput");
+      const workerProgress = document.getElementById("workerProgress");
+      const workerLog = document.getElementById("workerLog");
+
+      let lastFrameTs = performance.now();
+      let fpsFrames = 0;
+      let fpsWindowStart = performance.now();
+      let trackingJank = false;
+      let maxFrameDelta = 0;
+      let ballPhase = 0;
+
+      function animLoop(now) {
+        const dt = now - lastFrameTs;
+        lastFrameTs = now;
+        if (trackingJank && dt > maxFrameDelta) {
+          maxFrameDelta = dt;
+          mMaxJank.textContent = `${maxFrameDelta.toFixed(1)} ms`;
+        }
+        fpsFrames++;
+        if (now - fpsWindowStart >= 500) {
+          const fps = (fpsFrames * 1000) / (now - fpsWindowStart);
+          mFps.textContent = `${fps.toFixed(0)} FPS`;
+          fpsFrames = 0;
+          fpsWindowStart = now;
+        }
+        ballPhase = (ballPhase + dt * 0.0028) % (Math.PI * 2);
+        const trackW = jankBall.parentElement.clientWidth - 38;
+        const x = ((Math.sin(ballPhase) + 1) / 2) * Math.max(0, trackW);
+        jankBall.style.transform = `translateX(${x.toFixed(1)}px)`;
+        requestAnimationFrame(animLoop);
+      }
+      requestAnimationFrame(animLoop);
+
+      // Deterministic synthetic corpus generator (256-dim normalized Float32 vectors)
+      function buildCorpus(numVectors, dim) {
+        const data = new Float32Array(numVectors * dim);
+        let seed = 0x12345678;
+        const nextRand = () => {
+          seed = (1664525 * seed + 1013904223) >>> 0;
+          return (seed / 0xffffffff) * 2 - 1;
+        };
+        for (let i = 0; i < numVectors; i++) {
+          const base = i * dim;
+          let normSq = 0;
+          for (let d = 0; d < dim; d++) {
+            const v = nextRand();
+            data[base + d] = v;
+            normSq += v * v;
+          }
+          const inv = 1 / (Math.sqrt(normSq) || 1);
+          for (let d = 0; d < dim; d++) data[base + d] *= inv;
+        }
+        const query = new Float32Array(dim);
+        let qNormSq = 0;
+        for (let d = 0; d < dim; d++) {
+          const v = nextRand();
+          query[d] = v;
+          qNormSq += v * v;
+        }
+        const qInv = 1 / (Math.sqrt(qNormSq) || 1);
+        for (let d = 0; d < dim; d++) query[d] *= qInv;
+        return { data, query };
+      }
+
+      const DIM = 256;
+      const PASSES = 6; // repeat scoring to simulate realistic ~300-800ms CPU compute burst
+
+      function scoreTopK(data, query, numVectors, dim, passes, onProgress) {
+        let best = [];
+        for (let p = 0; p < passes; p++) {
+          const top = [];
+          for (let i = 0; i < numVectors; i++) {
+            const base = i * dim;
+            let dot = 0;
+            for (let d = 0; d < dim; d++) dot += data[base + d] * query[d];
+            if (top.length < 5) {
+              top.push({ id: i, score: dot });
+              top.sort((a, b) => b.score - a.score);
+            } else if (dot > top[4].score) {
+              top[4] = { id: i, score: dot };
+              top.sort((a, b) => b.score - a.score);
+            }
+          }
+          best = top;
+          if (onProgress) onProgress(Math.round(((p + 1) / passes) * 100));
+        }
+        return best;
+      }
+
+      document.getElementById("btnRunMain").addEventListener("click", () => {
+        const numVectors = Number(document.getElementById("selVecCount").value);
+        workerProgress.style.width = "0%";
+        workerLog.textContent = `[Main Thread] ${numVectors.toLocaleString()} × ${DIM}d 코퍼스 준비 후 메인 스레드 검색 시작... (UI가 잠시 멈춥니다)`;
+
+        // Build corpus first, then let one frame paint before measuring search jank
+        const tGen0 = performance.now();
+        const { data, query } = buildCorpus(numVectors, DIM);
+        const genMs = performance.now() - tGen0;
+
+        requestAnimationFrame(() => {
+          lastFrameTs = performance.now();
+          maxFrameDelta = 0;
+          trackingJank = true;
+          setTimeout(() => {
+            const t0 = performance.now();
+            const top = scoreTopK(data, query, numVectors, DIM, PASSES, (pct) => {
+              workerProgress.style.width = `${pct}%`;
+            });
+            const searchMs = performance.now() - t0;
+            const totalScored = numVectors * PASSES;
+            const vps = (totalScored / (searchMs / 1000)).toFixed(0);
+            mElapsed.textContent = `${searchMs.toFixed(1)} ms`;
+            mThroughput.textContent = `${Number(vps).toLocaleString()} vec/s`;
+
+            // Keep tracking 2 more frames so the giant blocked frame delta gets captured
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                trackingJank = false;
+                workerLog.textContent =
+                  `[Main Thread 완료]\n` +
+                  `- 검색 소요: ${searchMs.toFixed(1)} ms (사전 코퍼스 생성 ${genMs.toFixed(1)} ms)\n` +
+                  `- 검색 중 최대 UI 프레임 멈춤(Max Jank): ${maxFrameDelta.toFixed(1)} ms\n` +
+                  `- Top-5 유사도 결과: ${top.map((x) => `#${x.id}(${x.score.toFixed(4)})`).join(", ")}`;
+              });
+            });
+          }, 30);
+        });
+      });
+
+      let activeComputeWorker = null;
+      const btnCancelWorker = document.getElementById("btnCancelWorker");
+
+      document.getElementById("btnRunWorker").addEventListener("click", () => {
+        if (activeComputeWorker) activeComputeWorker.terminate();
+        const numVectors = Number(document.getElementById("selVecCount").value);
+        workerProgress.style.width = "0%";
+        btnCancelWorker.disabled = false;
+        workerLog.textContent = `[Blob Worker] 코퍼스 생성 및 Transferable ArrayBuffer로 워커에 제로카피 전송 중...`;
+
+        const tGen0 = performance.now();
+        const { data, query } = buildCorpus(numVectors, DIM);
+        const genMs = performance.now() - tGen0;
+
+        const workerCode = `
+          self.onmessage = (ev) => {
+            const { dataBuf, queryBuf, numVectors, dim, passes } = ev.data;
+            const data = new Float32Array(dataBuf);
+            const query = new Float32Array(queryBuf);
+            const tStart = performance.now();
+            let best = [];
+            for (let p = 0; p < passes; p++) {
+              const top = [];
+              for (let i = 0; i < numVectors; i++) {
+                const base = i * dim;
+                let dot = 0;
+                for (let d = 0; d < dim; d++) dot += data[base + d] * query[d];
+                if (top.length < 5) {
+                  top.push({ id: i, score: dot });
+                  top.sort((a, b) => b.score - a.score);
+                } else if (dot > top[4].score) {
+                  top[4] = { id: i, score: dot };
+                  top.sort((a, b) => b.score - a.score);
+                }
+              }
+              best = top;
+              self.postMessage({ type: 'progress', pct: Math.round(((p + 1) / passes) * 100) });
+            }
+            self.postMessage({ type: 'done', top: best, computeMs: performance.now() - tStart });
+          };
+        `;
+
+        const blob = new Blob([workerCode], { type: "text/javascript" });
+        const url = URL.createObjectURL(blob);
+        const w = new Worker(url);
+        activeComputeWorker = w;
+
+        requestAnimationFrame(() => {
+          lastFrameTs = performance.now();
+          maxFrameDelta = 0;
+          trackingJank = true;
+          const tSearchStart = performance.now();
+
+          w.onmessage = (ev) => {
+            const msg = ev.data;
+            if (msg.type === "progress") {
+              workerProgress.style.width = `${msg.pct}%`;
+            } else if (msg.type === "done") {
+              const wallSearchMs = performance.now() - tSearchStart;
+              trackingJank = false;
+              btnCancelWorker.disabled = true;
+              w.terminate();
+              URL.revokeObjectURL(url);
+              activeComputeWorker = null;
+
+              const totalScored = numVectors * PASSES;
+              const vps = (totalScored / (msg.computeMs / 1000)).toFixed(0);
+              mElapsed.textContent = `${wallSearchMs.toFixed(1)} ms`;
+              mThroughput.textContent = `${Number(vps).toLocaleString()} vec/s`;
+              workerLog.textContent =
+                `[Blob Worker 완료 — Zero-Copy Transferable]\n` +
+                `- 검색 소요: ${wallSearchMs.toFixed(1)} ms (워커 순수 계산 ${msg.computeMs.toFixed(1)} ms, 사전 생성 ${genMs.toFixed(1)} ms, 메인 버퍼 detach 확인: byteLength=${data.buffer.byteLength})\n` +
+                `- 검색 중 최대 UI 프레임 멈춤(Max Jank): ${maxFrameDelta.toFixed(1)} ms (검색 중 애니메이션 유지)\n` +
+                `- Top-5 유사도 결과: ${msg.top.map((x) => `#${x.id}(${x.score.toFixed(4)})`).join(", ")}`;
+            }
+          };
+
+          // Zero-copy transfer of underlying ArrayBuffers
+          w.postMessage(
+            { dataBuf: data.buffer, queryBuf: query.buffer, numVectors, dim: DIM, passes: PASSES },
+            [data.buffer, query.buffer]
+          );
+        });
+      });
+
+      btnCancelWorker.addEventListener("click", () => {
+        if (activeComputeWorker) {
+          activeComputeWorker.terminate();
+          activeComputeWorker = null;
+          trackingJank = false;
+          btnCancelWorker.disabled = true;
+          workerLog.textContent = "[Blob Worker] 사용자 요청으로 즉시 종료(terminate)되었습니다.";
+        }
+      });
+
+      // =========================================================================
+      // MODULE 3: ZERO-SERVER FILE.STREAM() & GGUF / LITERTLM HEADER INSPECTOR
+      // =========================================================================
+      const sFormat = document.getElementById("sFormat");
+      const sProgress = document.getElementById("sProgress");
+      const sSpeed = document.getElementById("sSpeed");
+      const sDigest = document.getElementById("sDigest");
+      const streamProgress = document.getElementById("streamProgress");
+      const streamLog = document.getElementById("streamLog");
+      const btnCancelStream = document.getElementById("btnCancelStream");
+
+      let activeStreamReader = null;
+
+      function parseModelHeader(bytes) {
+        if (bytes.byteLength < 8) return { format: "Too Small (<8B)", details: "헤더 파싱 불가" };
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const ascii = (start, len) => {
+          let out = "";
+          for (let i = start; i < start + len && i < bytes.byteLength; i++) {
+            out += String.fromCharCode(bytes[i]);
+          }
+          return out;
+        };
+
+        if (ascii(0, 4) === "GGUF" && bytes.byteLength >= 24) {
+          const version = view.getUint32(4, true);
+          const tensorCount = view.getBigUint64(8, true);
+          const metadataKvCount = view.getBigUint64(16, true);
+          return {
+            format: `GGUF v${version}`,
+            details: `magic="GGUF", version=${version}, tensors=${tensorCount.toString()}, metadata_kv=${metadataKvCount.toString()}`,
+          };
+        }
+        if (ascii(0, 8) === "LITERTLM" && bytes.byteLength >= 20) {
+          const major = view.getUint32(8, true);
+          const minor = view.getUint32(12, true);
+          const patch = view.getUint32(16, true);
+          return {
+            format: `LiteRT-LM v${major}.${minor}.${patch}`,
+            details: `magic="LITERTLM", schema_version=${major}.${minor}.${patch}`,
+          };
+        }
+        // SafeTensors starts with uint64 JSON header length + '{"'
+        if (bytes.byteLength >= 10 && bytes[8] === 0x7b && bytes[9] === 0x22) {
+          const hdrLen = view.getBigUint64(0, true);
+          return {
+            format: "SafeTensors",
+            details: `header_json_bytes=${hdrLen.toString()}`,
+          };
+        }
+        const hexHead = Array.from(bytes.slice(0, 8))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join(" ");
+        return {
+          format: "Generic Binary",
+          details: `first_8_bytes=0x[${hexHead}]`,
+        };
+      }
+
+      async function inspectStream(name, totalSize, readableStream) {
+        if (activeStreamReader) {
+          try { await activeStreamReader.cancel(); } catch {}
+          activeStreamReader = null;
+        }
+        btnCancelStream.disabled = false;
+        streamProgress.style.width = "0%";
+        sFormat.textContent = "파싱 중...";
+        sProgress.textContent = `0 / ${fmtBytes(totalSize)}`;
+        sSpeed.textContent = "--";
+        sDigest.textContent = "--";
+        streamLog.textContent = `[Stream 시작] ${name} (${fmtBytes(totalSize)}) — ReadableStream 청크 순차 읽기 중...`;
+
+        const reader = readableStream.getReader();
+        activeStreamReader = reader;
+
+        const t0 = performance.now();
+        let bytesRead = 0;
+        let chunksCount = 0;
+        let headerParsed = null;
+        const headerBuf = new Uint8Array(64);
+        let headerFilled = 0;
+        // Fast sampled FNV-1a 32-bit checksum (every 1024th byte) so multi-GB streaming stays I/O bound
+        let fnv = 0x811c9dc5;
+
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            chunksCount++;
+            if (headerFilled < headerBuf.length) {
+              const take = Math.min(headerBuf.length - headerFilled, value.byteLength);
+              headerBuf.set(value.subarray(0, take), headerFilled);
+              headerFilled += take;
+              if (headerFilled >= 24 && !headerParsed) {
+                headerParsed = parseModelHeader(headerBuf.subarray(0, headerFilled));
+                sFormat.textContent = headerParsed.format;
+              }
+            }
+            for (let i = 0; i < value.byteLength; i += 1024) {
+              fnv ^= value[i];
+              fnv = Math.imul(fnv, 0x01000193) >>> 0;
+            }
+            bytesRead += value.byteLength;
+
+            const elapsedSec = Math.max(0.001, (performance.now() - t0) / 1000);
+            const mbps = (bytesRead / (1024 * 1024)) / elapsedSec;
+            const pct = totalSize > 0 ? Math.min(100, (bytesRead / totalSize) * 100) : 100;
+            streamProgress.style.width = `${pct.toFixed(1)}%`;
+            sProgress.textContent = `${pct.toFixed(1)}% (${fmtBytes(bytesRead)})`;
+            sSpeed.textContent = `${mbps.toFixed(1)} MB/s`;
+          }
+
+          if (!headerParsed && headerFilled > 0) {
+            headerParsed = parseModelHeader(headerBuf.subarray(0, headerFilled));
+            sFormat.textContent = headerParsed.format;
+          }
+          const elapsedSec = Math.max(0.001, (performance.now() - t0) / 1000);
+          const avgMbps = (bytesRead / (1024 * 1024)) / elapsedSec;
+          const hexDigest = "0x" + fnv.toString(16).padStart(8, "0");
+          sDigest.textContent = hexDigest;
+          streamLog.textContent =
+            `[Stream 완료 — Zero Cache / Zero IndexedDB]\n` +
+            `- 파일: ${name} (${fmtBytes(bytesRead)}, ${chunksCount.toLocaleString()} chunks)\n` +
+            `- 포맷 분석: ${headerParsed ? headerParsed.format + " — " + headerParsed.details : "N/A"}\n` +
+            `- 총 소요: ${elapsedSec.toFixed(2)} s | 평균 처리량: ${avgMbps.toFixed(1)} MB/s | 샘플 해시: ${hexDigest}`;
+        } catch (err) {
+          streamLog.textContent = `[Stream 중단/오류] ${String(err && err.message ? err.message : err)}`;
+        } finally {
+          btnCancelStream.disabled = true;
+          activeStreamReader = null;
+        }
+      }
+
+      document.getElementById("fileInput").addEventListener("change", (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (file) inspectStream(file.name, file.size, file.stream());
+        ev.target.value = "";
+      });
+
+      const dropzone = document.getElementById("dropzone");
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) inspectStream(file.name, file.size, file.stream());
+      });
+
+      document.getElementById("btnGenSynthetic").addEventListener("click", () => {
+        // Synthesize a 64 MB valid GGUF v3 header stream on the fly (chunked 4 MB each, low RAM)
+        const totalBytes = 64 * 1024 * 1024;
+        const chunkBytes = 4 * 1024 * 1024;
+        let sent = 0;
+        const stream = new ReadableStream({
+          pull(controller) {
+            if (sent >= totalBytes) {
+              controller.close();
+              return;
+            }
+            const len = Math.min(chunkBytes, totalBytes - sent);
+            const buf = new Uint8Array(len);
+            if (sent === 0) {
+              // Write valid GGUF v3 header: magic "GGUF", version=3, tensors=291, metadata_kv=38
+              buf.set([0x47, 0x47, 0x55, 0x46], 0);
+              const dv = new DataView(buf.buffer);
+              dv.setUint32(4, 3, true);
+              dv.setBigUint64(8, 291n, true);
+              dv.setBigUint64(16, 38n, true);
+            }
+            sent += len;
+            controller.enqueue(buf);
+          },
+        });
+        inspectStream("synthetic_demo_64mb.gguf", totalBytes, stream);
+      });
+
+      btnCancelStream.addEventListener("click", async () => {
+        if (activeStreamReader) {
+          try {
+            await activeStreamReader.cancel("User cancelled");
+          } catch {}
+          streamLog.textContent = "[Stream] 사용자 요청으로 reader.cancel()이 호출되어 즉시 중단되었습니다.";
+        }
+      });
+
+      // Kick off initial diagnostics
+      runAllDiagnostics();
+    })();
+  </script>
+</body>
+</html>
