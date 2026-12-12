@@ -47,3 +47,27 @@ python3 -m http.server 8000
 ### 3) 무서버 대용량 로컬 모델 스트리밍 (`File.stream()`)
 - PC에 있는 실제 `.gguf` 또는 `.litertlm` 파일을 드래그&드롭하면 파일을 통째로 RAM에 올리지 않고 청크 단위로 스트리밍하며 앞 64바이트 헤더를 파싱한다.
 - 테스트용 모델 파일이 없다면 **`가상 64 MB GGUF 스트림 테스트`** 버튼으로 `GGUF v3` 헤더 파싱과 스트리밍 파이프라인을 즉시 확인할 수 있다.
+
+---
+
+## 심화 실습: `LiteRT-LM.js` 브라우저 추론 벤치마크 ([`litert_lm_lab.html`](./litert_lm_lab.html))
+
+환경 진단 이후, 실제 Google **`@litert-lm/core`** 엔진으로 로컬 `.litertlm` 모델(예: `Gemma 4 E2B`, `Apache-2.0`)을 WebGPU / CPU 백엔드에서 직접 돌려보는 단일 HTML 실습 도구다.
+
+### 준비: `.litertlm` 모델 다운로드 (로컬 디스크에 1회 저장)
+
+- **웹 전용 WebGPU 번들 (`~2.34 GB`, `Backend.GPU_ARTISAN` / `Auto`)**:
+  - [litert-community/gemma-4-E2B-it-litert-lm](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm)에서 `gemma-4-E2B-it-gpu.litertlm` 다운로드
+- **범용 CPU/GPU 번들 (`~2.58 GB`, `Backend.CPU` 폴백 비교용)**:
+  - 같은 저장소에서 `gemma-4-E2B-it.litertlm` 다운로드
+
+```bash
+# huggingface-hub CLI가 설치되어 있다면 파일 1개만 바로 받을 수 있다
+hf download litert-community/gemma-4-E2B-it-litert-lm gemma-4-E2B-it-gpu.litertlm --local-dir ./models
+```
+
+### 확인 포인트
+1. **로컬 파일 직접 전달 (`Blob` vs `file.stream()`)**: Cache API/IndexedDB 없이 로컬 `.litertlm` 파일을 직접 로드하고 Cold Start 초기화 시간(`Engine.create`)을 측정한다. *(경량 `@litert-lm/core` JS/WASM 런타임은 jsDelivr ESM CDN에서 자동 로드되므로 첫 실행 시 인터넷 연결이 필요하다.)*
+2. **백엔드별 동작 및 메모리 비교**: `Auto` / `Backend.GPU_ARTISAN` / `Backend.GPU` / `Backend.CPU`를 바꿔가며 `getBenchmarkInfo()`의 **TTFT, Prefill TPS, Decode TPS, MTP 라운드**와 브라우저 작업 관리자(`Shift+Esc`)의 **실제 탭 피크 메모리**를 비교한다.
+3. **`clone()` 체크포인트 취소 복구**: 스트리밍 중 **[중단 + clone() 복구]** 를 눌러 `cancel()` 이후에도 이전 KV 캐시를 잃지 않고 대화를 이어가는 패턴을 확인한다.
+4. **한국어 RAG 프리셋 3종 + JSON 내보내기**: 수치 Grounding, 근거 없는 질문 거부, 순수 JSON 추출 3개 프리셋 실행 후 **`벤치마크 JSON 복사`** 로 결과를 기록한다.

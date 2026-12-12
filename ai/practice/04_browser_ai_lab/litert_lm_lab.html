@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiteRT-LM.js Browser Lab (Local .litertlm · WebGPU / CPU)</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --fail: #f85149;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 18px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      line-height: 1.55;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -0.01em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .env-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 0.8rem; font-family: var(--mono);
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .pill.ok { border-color: rgba(63, 185, 80, 0.5); color: #7ee787; }
+    .pill.warn { border-color: rgba(210, 153, 34, 0.5); color: #f2cc60; }
+    .pill.fail { border-color: rgba(248, 81, 73, 0.5); color: #ffa198; }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    h2 { margin: 0; font-size: 1.12rem; }
+    .desc { margin: 0 0 14px; color: var(--muted); font-size: 0.89rem; }
+    .notice {
+      background: rgba(88, 166, 255, 0.08);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      color: #c9d1d9;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      font-family: inherit;
+    }
+    input[type="text"].mono, textarea.mono { font-family: var(--mono); font-size: 0.82rem; }
+    textarea { resize: vertical; min-height: 76px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .file-label {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover, .file-label:hover { background: #293240; border-color: var(--accent); }
+    button.primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
+    button.primary:hover { background: #388bfd; }
+    button.danger {
+      background: rgba(248, 81, 73, 0.14);
+      border-color: rgba(248, 81, 73, 0.5);
+      color: #ffa198;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input[type="file"] { display: none; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 14px;
+      background: rgba(88, 166, 255, 0.03);
+      font-size: 0.88rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: rgba(88, 166, 255, 0.1); }
+    .file-meta {
+      margin-top: 6px; font-family: var(--mono); font-size: 0.8rem; color: #7ee787;
+    }
+
+    .metric-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .metric {
+      flex: 1 1 140px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .metric .label { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    .metric .value { font-family: var(--mono); font-size: 1.02rem; font-weight: 600; }
+
+    .output-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 12px;
+      min-height: 110px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.92rem;
+    }
+    .thought-box {
+      background: rgba(210, 153, 34, 0.07);
+      border: 1px solid rgba(210, 153, 34, 0.35);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: #f2cc60;
+      white-space: pre-wrap;
+      display: none;
+    }
+    pre.log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 12px 0 0;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      color: #c9d1d9;
+      max-height: 210px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>LiteRT-LM.js Browser Lab</h1>
+        <p class="subtitle">로컬 <code>.litertlm</code> 모델(Gemma 4 E2B 등)의 WebGPU / CPU 로딩, 스트리밍 취소(<code>clone()</code> 체크포인트), 정량 벤치마크 실습</p>
+      </div>
+      <div class="env-strip" id="envStrip">
+        <span class="pill">환경 확인 중...</span>
+      </div>
+    </header>
+
+    <!-- SECTION 1: ENGINE & MODEL LOADER -->
+    <section class="card">
+      <div class="card-header">
+        <h2>1. <code>@litert-lm/core</code> 엔진 초기화 &amp; 로컬 모델 로드</h2>
+        <div class="btn-row">
+          <button id="btnLoadEngine" class="primary">엔진 로드 (Engine.create)</button>
+          <button id="btnCloseEngine" class="danger" disabled>엔진 해제 (engine.close)</button>
+        </div>
+      </div>
+
+      <div class="notice">
+        <strong>실습 동작 방식:</strong> 2~3 GB짜리 <code>.litertlm</code> 모델 파일은 로컬 디스크에서 <code>Blob</code> 또는 <code>ReadableStream</code>으로 직접 스트리밍하며(Cache API/IndexedDB 미사용), 경량 JS/WASM 런타임(<code>@litert-lm/core</code>)은 1차 검증 편의를 위해 jsDelivr ESM CDN에서 불러옵니다. (Chrome / Brave / Edge 작업 관리자에서 탭 메모리 피크도 함께 확인해 보세요.)
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div>
+          <label class="file-label" for="modelFileInput">로컬 .litertlm 모델 파일 선택</label>
+          <input id="modelFileInput" type="file" accept=".litertlm,.task,.bin" />
+          <span style="margin-left:8px;color:var(--muted);">또는 여기에 <code>gemma-4-E2B-it-gpu.litertlm</code> / <code>gemma-4-E2B-it.litertlm</code> 드래그&amp;드롭</span>
+        </div>
+        <div class="file-meta" id="fileMeta">선택된 로컬 파일 없음 (아래 모델 URL/hf:// 입력도 가능)</div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="sdkUrl"><code>@litert-lm/core</code> ESM URL</label>
+          <input id="sdkUrl" class="mono" type="text" value="https://cdn.jsdelivr.net/npm/@litert-lm/core@0.12.1/+esm" />
+        </div>
+        <div class="field">
+          <label for="modelUri">대체 모델 URI (로컬 파일 미선택 시만 사용)</label>
+          <input id="modelUri" class="mono" type="text" placeholder="hf://litert-community/gemma-4-E2B-it-litert-lm" />
+        </div>
+        <div class="field">
+          <label for="selInputMode">로컬 파일 전달 방식</label>
+          <select id="selInputMode">
+            <option value="blob" selected>Blob / File 직접 전달 (Random-Access 권장)</option>
+            <option value="stream">ReadableStream (file.stream() 순차 스트리밍)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selBackend">실행 백엔드 (Backend)</label>
+          <select id="selBackend">
+            <option value="auto" selected>Auto (기본값 — 미지정)</option>
+            <option value="GPU_ARTISAN">Backend.GPU_ARTISAN (-gpu.litertlm 웹 전용)</option>
+            <option value="GPU">Backend.GPU (범용 WebGPU)</option>
+            <option value="CPU">Backend.CPU (XNNPACK WASM CPU 폴백)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selMaxTokens">컨텍스트 상한 (maxNumTokens)</label>
+          <select id="selMaxTokens">
+            <option value="2048">2,048</option>
+            <option value="4096" selected>4,096 (기본 권장)</option>
+            <option value="8192">8,192</option>
+            <option value="16384">16,384</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selKvCache">KV Cache 타입 (Artisan GPU 전용 실험)</label>
+          <select id="selKvCache">
+            <option value="DEFAULT" selected>KvCacheType.DEFAULT</option>
+            <option value="INT8">KvCacheType.INT8 (메모리 절감 실험)</option>
+          </select>
+        </div>
+      </div>
+
+      <pre class="log" id="engineLog">대기 중. 로컬 .litertlm 파일을 선택한 뒤 [엔진 로드]를 눌러 초기화 시간과 오류 여부를 확인하세요.</pre>
+    </section>
+
+    <!-- SECTION 2: STREAMING CHAT + CLONE() CANCEL TEST -->
+    <section class="card">
+      <div class="card-header">
+        <h2>2. 한국어 RAG 스트리밍 테스트 &amp; <code>clone()</code> 취소 복구 실험</h2>
+        <div class="btn-row">
+          <button id="btnPresetFact">프리셋 1: 한국어 수치 Grounding</button>
+          <button id="btnPresetRefuse">프리셋 2: 근거 없는 질문 거부</button>
+          <button id="btnPresetJson">프리셋 3: JSON 구조화 추출</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label for="sysPrompt">System Prompt (대화 초기화 시 적용)</label>
+        <textarea id="sysPrompt">당신은 제공된 Context에만 근거해 간결하게 답하는 한국어 RAG 어시스턴트입니다. Context에 없는 내용은 추측하지 말고 반드시 "제공된 문서에 해당 정보가 없습니다."라고 답하세요.</textarea>
+      </div>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label for="userPrompt">User Prompt</label>
+        <textarea id="userPrompt" style="min-height:110px;">[Context]
+문서 1: 2026년 사내 보안 정책 v2.4에 따르면 외부 클라우드 API로 내부 문서를 전송하는 행위는 금지되며, 오프라인 브라우저 도구의 탭 메모리 상한 권고치는 3.6 GB 이하이다. 로컬 백업 주기는 매주 금요일 18:00로 지정한다.
+
+[Question]
+오프라인 브라우저 도구의 메모리 상한 권고치와 로컬 백업 주기를 근거와 함께 한 문장으로 답해줘.</textarea>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnSend" class="primary" disabled>스트리밍 생성 (sendMessageStreaming)</button>
+        <button id="btnCancel" class="danger" disabled>중단 + clone() 복구</button>
+        <button id="btnResetConv" disabled>대화 세션 초기화</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;color:var(--muted);margin-left:8px;">
+          <input id="chkFilterChannel" type="checkbox" checked />
+          멀티턴 KV 캐시에서 Thought 채널 자동 제거 (<code>filterChannelContentFromKvCache</code>)
+        </label>
+      </div>
+
+      <div class="thought-box" id="thoughtBox"></div>
+      <div class="output-box" id="outputBox">엔진을 로드한 뒤 프롬프트를 실행하면 실시간 스트리밍 응답이 여기에 표시됩니다.</div>
+    </section>
+
+    <!-- SECTION 3: BENCHMARK METRICS -->
+    <section class="card">
+      <div class="card-header">
+        <h2>3. 정량 벤치마크 지표 (<code>getBenchmarkInfo()</code> + 클라이언트 실측)</h2>
+        <div class="btn-row">
+          <button id="btnCopyBench">벤치마크 JSON 복사</button>
+        </div>
+      </div>
+      <p class="desc">
+        <code>Engine.create({ benchmarkEnabled: true })</code>가 보고하는 Prefill/Decode TPS, TTFT, MTP 통계와 클라이언트 타이머를 함께 기록합니다. 브라우저 OS 탭 메모리는 <code>Shift+Esc</code>(Chrome/Brave/Edge 작업 관리자)에서 별도로 확인해 기록하세요.
+      </p>
+
+      <div class="metric-row">
+        <div class="metric">
+          <div class="label">Cold Load (Engine.create)</div>
+          <div class="value" id="bInit">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">TTFT (첫 토큰 지연)</div>
+          <div class="value" id="bTtft">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">Prefill 속도</div>
+          <div class="value" id="bPrefill">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">Decode 속도</div>
+          <div class="value" id="bDecode">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">Finish / MTP Rounds</div>
+          <div class="value" id="bMtp">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">JS Heap (참고치)</div>
+          <div class="value" id="bHeap">--</div>
+        </div>
+      </div>
+
+      <pre class="log" id="benchJson">아직 실행된 벤치마크가 없습니다.</pre>
+    </section>
+  </div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      sdk: null,
+      sdkUrlLoaded: null,
+      localFile: null,
+      localHeader: null,
+      engine: null,
+      conversation: null,
+      isGenerating: false,
+      stopRequested: false,
+      initMs: null,
+      env: null,
+      lastBenchmark: null,
+    };
+
+    const fmtBytes = (n) => {
+      if (typeof n !== "number" || !Number.isFinite(n)) return "N/A";
+      const u = ["B", "KB", "MB", "GB"];
+      let v = n, i = 0;
+      while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+      return `${v.toFixed(i === 0 ? 0 : 2)} ${u[i]}`;
+    };
+
+    const logEngine = (msg) => {
+      const ts = new Date().toLocaleTimeString();
+      $("engineLog").textContent = `[${ts}] ${msg}\n` + $("engineLog").textContent;
+    };
+
+    // =========================================================================
+    // ENVIRONMENT QUICK PROBE
+    // =========================================================================
+    async function probeEnv() {
+      const env = {
+        protocol: location.protocol,
+        isSecureContext: Boolean(window.isSecureContext),
+        userAgent: navigator.userAgent,
+        jspi: typeof WebAssembly?.Suspending === "function" && typeof WebAssembly?.promising === "function",
+        webgpu: { available: false, vendor: "", architecture: "", shaderF16: false, maxBufferSize: null },
+      };
+      if (navigator.gpu) {
+        try {
+          const ad = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+          if (ad) {
+            const ai = ad.info || (typeof ad.requestAdapterInfo === "function" ? await ad.requestAdapterInfo() : {});
+            env.webgpu = {
+              available: true,
+              isFallbackAdapter: Boolean(ad.isFallbackAdapter),
+              vendor: ai?.vendor || "",
+              architecture: ai?.architecture || "",
+              shaderF16: Boolean(ad.features?.has("shader-f16")),
+              maxBufferSize: ad.limits?.maxBufferSize ?? null,
+            };
+          }
+        } catch (err) {
+          env.webgpu.error = String(err?.message || err);
+        }
+      }
+      state.env = env;
+      window.__litertLabEnv = env;
+      document.body.dataset.labReady = "true";
+
+      const gpuPill = env.webgpu.available
+        ? `<span class="pill ok">WebGPU: ${env.webgpu.vendor || "GPU"} ${env.webgpu.architecture || ""} (f16=${env.webgpu.shaderF16}, maxBuf=${fmtBytes(env.webgpu.maxBufferSize)})</span>`
+        : `<span class="pill fail">WebGPU: 불가</span>`;
+      $("envStrip").innerHTML = [
+        `<span class="pill ${env.protocol === "file:" ? "warn" : "ok"}">protocol: ${env.protocol}</span>`,
+        gpuPill,
+        `<span class="pill ${env.jspi ? "ok" : "warn"}">JSPI: ${env.jspi}</span>`,
+      ].join("");
+    }
+
+    // =========================================================================
+    // LOCAL .litertlm FILE HEADER CHECK
+    // =========================================================================
+    async function inspectSelectedFile(file) {
+      state.localFile = file;
+      const headBuf = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+      const dv = new DataView(headBuf.buffer);
+      let magic = "";
+      for (let i = 0; i < Math.min(8, headBuf.length); i++) magic += String.fromCharCode(headBuf[i]);
+
+      let headerDesc = `magic="${magic.replace(/[^\x20-\x7e]/g, ".")}"`;
+      if (magic === "LITERTLM" && headBuf.length >= 20) {
+        const major = dv.getUint32(8, true);
+        const minor = dv.getUint32(12, true);
+        const patch = dv.getUint32(16, true);
+        headerDesc = `유효한 LiteRT-LM v${major}.${minor}.${patch}`;
+      }
+      state.localHeader = headerDesc;
+      $("fileMeta").textContent = `선택됨: ${file.name} (${fmtBytes(file.size)}) — ${headerDesc}`;
+
+      if (file.name.toLowerCase().includes("-gpu.litertlm") && $("selBackend").value === "auto") {
+        logEngine(`파일명에 '-gpu.litertlm'이 감지되었습니다. Auto 또는 Backend.GPU_ARTISAN 테스트를 권장합니다.`);
+      } else if (file.name.toLowerCase().endsWith(".litertlm")) {
+        logEngine(`로컬 파일 준비 완료: ${file.name} (${fmtBytes(file.size)}, ${headerDesc})`);
+      }
+    }
+
+    $("modelFileInput").addEventListener("change", (ev) => {
+      const f = ev.target.files?.[0];
+      if (f) inspectSelectedFile(f);
+      ev.target.value = "";
+    });
+    const dz = $("dropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      const f = e.dataTransfer?.files?.[0];
+      if (f) inspectSelectedFile(f);
+    });
+
+    // =========================================================================
+    // ENGINE LIFECYCLE
+    // =========================================================================
+    async function ensureSdk() {
+      const url = $("sdkUrl").value.trim();
+      if (state.sdk && state.sdkUrlLoaded === url) return state.sdk;
+      logEngine(`@litert-lm/core 모듈 로딩 중: ${url}`);
+      const mod = await import(url);
+      if (!mod.Engine) throw new Error("로드된 모듈에 Engine export가 없습니다.");
+      state.sdk = mod;
+      state.sdkUrlLoaded = url;
+      logEngine(`@litert-lm/core 로드 완료 (DEFAULT_WASM_PATH=${mod.LiteRtLm?.DEFAULT_WASM_PATH || "N/A"})`);
+      return mod;
+    }
+
+    async function closeEngineCleanly() {
+      if (state.conversation) {
+        try { await state.conversation.close(); } catch {}
+        state.conversation = null;
+      }
+      if (state.engine) {
+        try { await state.engine.close(); } catch {}
+        state.engine = null;
+      }
+      $("btnCloseEngine").disabled = true;
+      $("btnSend").disabled = true;
+      $("btnResetConv").disabled = true;
+      $("btnCancel").disabled = true;
+    }
+
+    async function createFreshConversation() {
+      if (!state.engine) return;
+      if (state.conversation) {
+        try { await state.conversation.close(); } catch {}
+        state.conversation = null;
+      }
+      const sys = $("sysPrompt").value.trim();
+      const cfg = {
+        filterChannelContentFromKvCache: $("chkFilterChannel").checked,
+      };
+      if (sys) cfg.systemMessage = sys;
+      state.conversation = await state.engine.createConversation(cfg);
+      logEngine(`새 Conversation 세션 생성 완료 (filterChannelContentFromKvCache=${cfg.filterChannelContentFromKvCache})`);
+    }
+
+    $("btnLoadEngine").addEventListener("click", async () => {
+      const uri = $("modelUri").value.trim();
+      if (!state.localFile && !uri) {
+        alert("로컬 .litertlm 파일을 선택하거나 모델 URI(hf://...)를 입력하세요.");
+        return;
+      }
+      $("btnLoadEngine").disabled = true;
+      await closeEngineCleanly();
+
+      const t0 = performance.now();
+      try {
+        const sdk = await ensureSdk();
+        const inputMode = $("selInputMode").value;
+        const modelInput = state.localFile
+          ? (inputMode === "stream" ? state.localFile.stream() : state.localFile)
+          : uri;
+
+        const engineConfig = {
+          model: modelInput,
+          maxNumTokens: Number($("selMaxTokens").value),
+          benchmarkEnabled: true,
+        };
+
+        const backendSel = $("selBackend").value;
+        if (backendSel !== "auto" && sdk.Backend && sdk.Backend[backendSel] !== undefined) {
+          engineConfig.backend = sdk.Backend[backendSel];
+        }
+        const kvSel = $("selKvCache").value;
+        if (kvSel === "INT8" && sdk.KvCacheType?.INT8 !== undefined) {
+          engineConfig.kvCacheType = sdk.KvCacheType.INT8;
+        }
+
+        logEngine(`Engine.create 시작 (source=${state.localFile ? state.localFile.name + " [" + inputMode + "]" : uri}, backend=${backendSel}, maxNumTokens=${engineConfig.maxNumTokens})`);
+        state.engine = await sdk.Engine.create(engineConfig);
+        state.initMs = performance.now() - t0;
+
+        $("bInit").textContent = `${(state.initMs / 1000).toFixed(2)} s`;
+        const resolvedBackend = state.engine.settings?.backend;
+        logEngine(`Engine.create 성공! 소요 ${(state.initMs / 1000).toFixed(2)}s | resolvedBackend=${resolvedBackend} | maxNumTokens=${state.engine.settings?.maxNumTokens}`);
+
+        await createFreshConversation();
+        $("btnCloseEngine").disabled = false;
+        $("btnSend").disabled = false;
+        $("btnResetConv").disabled = false;
+      } catch (err) {
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+        logEngine(`[오류 — ${elapsed}s] ${err?.stack || err?.message || String(err)}`);
+      } finally {
+        $("btnLoadEngine").disabled = false;
+      }
+    });
+
+    $("btnCloseEngine").addEventListener("click", async () => {
+      await closeEngineCleanly();
+      logEngine("engine.close() 완료 — 모델 및 세션 리소스 해제됨");
+    });
+
+    $("btnResetConv").addEventListener("click", async () => {
+      await createFreshConversation();
+      $("outputBox").textContent = "대화 세션이 초기화되었습니다.";
+      $("thoughtBox").style.display = "none";
+      $("thoughtBox").textContent = "";
+    });
+
+    // =========================================================================
+    // STREAMING GENERATION WITH clone() CHECKPOINT RECOVERY
+    // =========================================================================
+    $("btnSend").addEventListener("click", async () => {
+      if (!state.conversation || state.isGenerating) return;
+      const prompt = $("userPrompt").value.trim();
+      if (!prompt) return;
+
+      state.isGenerating = true;
+      state.stopRequested = false;
+      $("btnSend").disabled = true;
+      $("btnCancel").disabled = false;
+      $("outputBox").textContent = "";
+      $("thoughtBox").style.display = "none";
+      $("thoughtBox").textContent = "";
+
+      let checkpoint = null;
+      try {
+        checkpoint = await state.conversation.clone();
+      } catch (err) {
+        logEngine(`참고: clone() 체크포인트 미지원/실패 (${err?.message || err}) — 취소 시 세션 재생성으로 폴백`);
+      }
+
+      const tStart = performance.now();
+      let tFirstToken = null;
+      let answerText = "";
+      let thoughtText = "";
+      let finishReason = null;
+      let executorStats = null;
+      let cancelled = false;
+
+      try {
+        const stream = state.conversation.sendMessageStreaming(prompt);
+        for await (const chunk of stream) {
+          if (state.stopRequested) {
+            cancelled = true;
+            break; // Stream cancel triggers conversation.cancel() internally
+          }
+          if (chunk.channels && typeof chunk.channels === "object") {
+            for (const [chName, chVal] of Object.entries(chunk.channels)) {
+              if (chVal) {
+                if (tFirstToken === null) tFirstToken = performance.now();
+                thoughtText += chVal;
+                $("thoughtBox").style.display = "block";
+                $("thoughtBox").textContent = `[channel: ${chName}]\n${thoughtText}`;
+              }
+            }
+          }
+          if (Array.isArray(chunk.content)) {
+            for (const item of chunk.content) {
+              if (item?.type === "text" && item.text) {
+                if (tFirstToken === null) tFirstToken = performance.now();
+                answerText += item.text;
+                $("outputBox").textContent = answerText;
+              }
+            }
+          }
+          if (chunk.finish_reason) finishReason = chunk.finish_reason;
+          if (chunk.executor_stats !== undefined) executorStats = chunk.executor_stats;
+        }
+      } catch (err) {
+        if (state.stopRequested || String(err?.message || "").includes("cancelled")) {
+          cancelled = true;
+          logEngine("생성 중단 감지 → clone() 체크포인트로 복구 시도");
+        } else {
+          logEngine(`[생성 오류] ${err?.stack || err?.message || String(err)}`);
+        }
+      } finally {
+        const wallMs = performance.now() - tStart;
+        const ttftMs = tFirstToken !== null ? (tFirstToken - tStart) : null;
+
+        let benchInfo = null;
+        if (!cancelled && state.conversation && typeof state.conversation.getBenchmarkInfo === "function") {
+          try { benchInfo = await state.conversation.getBenchmarkInfo(); } catch {}
+        }
+
+        if (cancelled) {
+          try { await state.conversation.close(); } catch {}
+          if (checkpoint) {
+            state.conversation = checkpoint;
+            logEngine("중단된 Conversation을 close()하고 직전 clone() 체크포인트로 즉시 복구했습니다(KV 캐시 유지).");
+          } else {
+            await createFreshConversation();
+          }
+        } else if (checkpoint) {
+          try { await checkpoint.close(); } catch {}
+        }
+
+        const heapMB = performance.memory
+          ? `${(performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1)} MB`
+          : "N/A";
+
+        $("bTtft").textContent = benchInfo?.timeToFirstTokenInSecond
+          ? `${(benchInfo.timeToFirstTokenInSecond * 1000).toFixed(0)} ms`
+          : (ttftMs !== null ? `${ttftMs.toFixed(0)} ms (client)` : "--");
+        $("bPrefill").textContent = benchInfo?.lastPrefillTokensPerSecond
+          ? `${benchInfo.lastPrefillTokensPerSecond.toFixed(1)} tok/s (${benchInfo.lastPrefillTokenCount} tok)`
+          : "--";
+        $("bDecode").textContent = benchInfo?.lastDecodeTokensPerSecond
+          ? `${benchInfo.lastDecodeTokensPerSecond.toFixed(1)} tok/s (${benchInfo.lastDecodeTokenCount} tok)`
+          : `${(wallMs / 1000).toFixed(2)} s (wall)`;
+        $("bMtp").textContent = `${finishReason || (cancelled ? "cancelled" : "done")} | mtp=${benchInfo?.mtpRounds ?? 0}`;
+        $("bHeap").textContent = heapMB;
+
+        const report = {
+          timestamp: new Date().toISOString(),
+          env: state.env,
+          model: state.localFile
+            ? { name: state.localFile.name, sizeBytes: state.localFile.size, header: state.localHeader, inputMode: $("selInputMode").value }
+            : { uri: $("modelUri").value.trim() },
+          config: {
+            requestedBackend: $("selBackend").value,
+            resolvedBackend: state.engine?.settings?.backend ?? null,
+            maxNumTokens: Number($("selMaxTokens").value),
+            kvCacheType: $("selKvCache").value,
+          },
+          metrics: {
+            coldInitMs: state.initMs !== null ? Number(state.initMs.toFixed(1)) : null,
+            clientTtftMs: ttftMs !== null ? Number(ttftMs.toFixed(1)) : null,
+            clientWallMs: Number(wallMs.toFixed(1)),
+            finishReason: finishReason || (cancelled ? "cancelled" : null),
+            benchmarkInfo: benchInfo,
+            executorStats,
+            jsHeapUsed: heapMB,
+          },
+          outputChars: answerText.length,
+          thoughtChars: thoughtText.length,
+        };
+        state.lastBenchmark = report;
+        $("benchJson").textContent = JSON.stringify(report, null, 2);
+
+        state.isGenerating = false;
+        state.stopRequested = false;
+        $("btnSend").disabled = !state.conversation;
+        $("btnCancel").disabled = true;
+      }
+    });
+
+    $("btnCancel").addEventListener("click", () => {
+      if (!state.isGenerating) return;
+      state.stopRequested = true;
+      try { state.conversation?.cancel(); } catch {}
+    });
+
+    // =========================================================================
+    // KOREAN RAG QUICK PRESETS
+    // =========================================================================
+    $("btnPresetFact").addEventListener("click", () => {
+      $("userPrompt").value =
+        `[Context]\n` +
+        `문서 1: 2026년 사내 보안 정책 v2.4에 따르면 외부 클라우드 API로 내부 문서를 전송하는 행위는 금지되며, 오프라인 브라우저 도구의 탭 메모리 상한 권고치는 3.6 GB 이하이다. 로컬 백업 주기는 매주 금요일 18:00로 지정한다.\n\n` +
+        `[Question]\n` +
+        `오프라인 브라우저 도구의 메모리 상한 권고치와 로컬 백업 주기를 근거와 함께 한 문장으로 답해줘.`;
+    });
+
+    $("btnPresetRefuse").addEventListener("click", () => {
+      $("userPrompt").value =
+        `[Context]\n` +
+        `문서 1: EmbeddingGemma 2는 텍스트 백본 270M, 비전 170M, 오디오 300M으로 구성된 모듈형 멀티모달 임베딩 모델이며 MRL을 통해 768차원을 256차원이나 128차원으로 절단할 수 있다.\n\n` +
+        `[Question]\n` +
+        `EmbeddingGemma 2의 월간 클라우드 API 과금 단가는 100만 토큰당 얼마인가?`;
+    });
+
+    $("btnPresetJson").addEventListener("click", () => {
+      $("userPrompt").value =
+        `[Context]\n` +
+        `문서 1: 프로젝트 알파의 담당자는 김지훈이며 마감일은 2026-12-20, 예산은 450만원이다. 핵심 리스크는 구형 브라우저의 WebGPU 미지원이다.\n\n` +
+        `[Question]\n` +
+        `위 내용을 마크다운 코드펜스 없이 순수 JSON 객체 하나로만 추출해줘. 키는 owner, due_date, budget, risk 네 개만 사용해.`;
+    });
+
+    $("btnCopyBench").addEventListener("click", async () => {
+      if (!state.lastBenchmark) return;
+      const text = JSON.stringify(state.lastBenchmark, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("벤치마크 JSON을 클립보드에 복사했습니다.");
+      } catch {
+        prompt("아래 JSON을 직접 복사하세요:", text);
+      }
+    });
+
+    probeEnv();
+  </script>
+</body>
+</html>
